@@ -86,6 +86,20 @@ final class AppModel {
         return result
     }
 
+#if DEBUG
+    /// `-fixtures`: signs in to FixtureProtocol's canned repo on its agent branch and opens a file.
+    func loadFixtures() async {
+        client = GitHubClient(token: "fixtures", session: FixtureProtocol.session())
+        await loadRepos()
+        guard let repo = repos.first else { return }
+        await open(repo)
+        await open(branch: "agent/fix-login")
+        let path = UserDefaults.standard.string(forKey: "fixturePath") ?? "Sources/Login.swift"
+        selectedPath = path.isEmpty ? nil : path   // "" leaves the tree showing
+        mode = UserDefaults.standard.string(forKey: "fixtureMode").flatMap(ViewMode.init) ?? .file
+    }
+#endif
+
     /// Runs a load, tracking `isLoading` and `error`; a rejected token signs out.
     private func run(_ work: (GitHubClient) async throws -> Void) async {
         guard let client else { return }

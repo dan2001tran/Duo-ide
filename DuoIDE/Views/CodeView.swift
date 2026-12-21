@@ -13,8 +13,6 @@ struct CodeView: View {
 
     var body: some View {
         content
-            .navigationTitle(model.selectedPath.map { ($0 as NSString).lastPathComponent } ?? "")
-            .navigationBarTitleDisplayMode(.inline)
             .task(id: [model.branch, model.selectedPath, String(attempt)]) { await load() }
             .task(id: [loads, colorScheme == .dark ? 1 : 0]) { await highlight() }
     }
@@ -46,7 +44,9 @@ struct CodeView: View {
 
     private func code(_ lines: [AttributedString]) -> some View {
         let digits = String(lines.count).count
-        return HStack(spacing: 0) {
+        let rows = model.selectedPath.flatMap { model.change(for: $0)?.patch }
+            .map { PatchParser.fileRows(PatchParser.parse($0), lineCount: lines.count) }
+        return ScrollViewReader { proxy in HStack(spacing: 0) {
             ScrollView(wrap ? .vertical : [.vertical, .horizontal]) {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(lines.indices, id: \.self) { i in
@@ -54,11 +54,13 @@ struct CodeView: View {
                             // Monospaced digits padded to the widest number keep the column even at any type size.
                             Text(String(repeating: " ", count: digits - String(i + 1).count) + String(i + 1))
                                 .foregroundStyle(.secondary)
+                                .fixedSize()   // a lazy stack can propose less than a long line needs; never squeeze the gutter
                                 .accessibilityHidden(true)
                             Text(lines[i].characters.isEmpty ? " " : lines[i])
                                 .fixedSize(horizontal: !wrap, vertical: false)
                                 .frame(maxWidth: wrap ? .infinity : nil, alignment: .leading)
                         }
+                        .id(i)
                     }
                 }
                 .font(.callout.monospaced())
@@ -66,8 +68,10 @@ struct CodeView: View {
                 .padding()
             }
             .background(Color(.systemBackground))
-            // T6: ChangeRail goes here, beside the scroll view.
-        }
+            if let rows {
+                ChangeRail(lineCount: lines.count, added: rows.added, removed: rows.removed) { proxy.scrollTo($0, anchor: .center) }
+            }
+        } }
         .toolbar {
             Toggle("Wrap lines", systemImage: "text.word.spacing", isOn: $wrap)
         }

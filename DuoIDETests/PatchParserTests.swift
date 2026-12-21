@@ -50,4 +50,11 @@ struct PatchParserTests {
         let l = PatchParser.parse("@@ -1,2 +1,3 @@\n+a\n+b\n x\n-y\n+z")
         #expect(PatchParser.changedRows(l).added == [1..<3, 5..<6])
     }
+
+    @Test func fileRowsUseNewFileLines() {
+        let l = PatchParser.parse("@@ -1,2 +1,3 @@\n+a\n+b\n x\n-y\n+z\n@@ -20,2 +21,1 @@\n q\n-gone")
+        let rows = PatchParser.fileRows(l, lineCount: 21)
+        #expect(rows.added == [0..<2, 3..<4])
+        #expect(rows.removed == [3..<4, 20..<21])   // the last removal is past the end, so it clamps
+    }
 }

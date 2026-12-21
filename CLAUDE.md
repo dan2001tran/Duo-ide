@@ -26,9 +26,13 @@ Outer figures are from the local simulator profile. Inner figures are third-part
 
 Check every UI change in the "iPhone Duo" simulator (needs the iOS 27.1 runtime) in all three poses: closed, half-open, open.
 
-## Unverified, check against the SDK before using
+## Hinge and fold APIs (checked against the iOS 27.3 simulator SDK, all `@available(iOS 27.1)`)
 
-Third-party guides name these; Apple's Prepare page does not: `onHingeChange` (SwiftUI), `UIHingeInteraction` (UIKit), `ReservedRegion` with `.division` (fold) and `.occlusion` (camera), asymmetric left and right safe areas.
+- SwiftUI `GeometryProxy.reservedRegions(kind:options:layoutDirectionBehavior:) -> [ReservedRegion]`; `ReservedRegion` has `kind` (`.division` = fold, `.occlusion` = camera), `frame` (in the proxy's space, margins included), `margins`, `isActive`. Inactive regions are left out unless you pass `.includeInactive`. UIKit: `UIView.reservedRegions(ofKind:)`. **Use this for layout.** RootView keeps the detail (code, diff, editor) on the larger side of an active `.division` band.
+- SwiftUI `View.onHingeChange { old, new in }` with `DeviceHingeContext.hinge: DeviceHinge?` (`status` `.closed`/`.partiallyOpen`/`.fullyOpen`, `angle`). UIKit `UIHingeInteraction` / `UIHinge`. The SDK headers say: hinge updates are for input and animation, not layout.
+- UIKit also has `UIArrangementViewController`, `UISplitArrangement`, `UIOverlayArrangement` (no SwiftUI counterpart found).
+- Asymmetric left/right safe areas: nothing new in the headers; plain `safeAreaInsets`. Not verified at runtime.
+- Not verified at runtime: what `.division` frames look like in each pose. `simctl` cannot change posture; use the Simulator's posture control or the simulator MCP tool.
 
 ## References
 

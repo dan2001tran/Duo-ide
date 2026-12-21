@@ -58,4 +58,26 @@ enum PatchParser {
         }
         return (runs(.added), runs(.removed))
     }
+
+    /// The same runs as 0-based rows of the new file, for `ChangeRail` beside the whole file.
+    /// Removed lines have no row there, so each removal marks the row that now follows it.
+    static func fileRows(_ lines: [DiffLine], lineCount: Int) -> (added: [Range<Int>], removed: [Range<Int>]) {
+        var added: [Range<Int>] = [], removed: [Range<Int>] = []
+        func mark(_ row: Int, _ runs: inout [Range<Int>]) {
+            let row = min(max(row, 0), max(lineCount - 1, 0))
+            if let last = runs.last, last.contains(row) || last.upperBound == row { runs[runs.count - 1] = last.lowerBound..<(row + 1) }
+            else { runs.append(row..<(row + 1)) }
+        }
+        var next = 0   // 0-based new-file row the next line lands on
+        for (i, line) in lines.enumerated() {
+            switch line.kind {
+            case .hunk: next = (lines[(i + 1)...].first { $0.newLine != nil }?.newLine ?? next + 1) - 1
+            case .removed: mark(next, &removed)
+            case .added, .context:
+                if line.kind == .added { mark(next, &added) }
+                next = (line.newLine ?? next) // newLine is 1-based, so this is the following row
+            }
+        }
+        return (added, removed)
+    }
 }

@@ -62,6 +62,7 @@ struct GitHubClient: Sendable {
         if !query.isEmpty { components.queryItems = query.map { URLQueryItem(name: $0.0, value: $0.1) } }
         var req = URLRequest(url: components.url!)
         req.httpMethod = method
+        req.cachePolicy = .reloadIgnoringLocalCacheData   // a reload after a conflict must see the new sha
         req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         req.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")

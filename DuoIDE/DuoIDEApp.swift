@@ -8,6 +8,9 @@ struct DuoIDEApp: App {
         WindowGroup {
             RootView()
                 .environment(model)
+#if DEBUG
+                .task { if CommandLine.arguments.contains("-fixtures") { await model.loadFixtures() } }
+#endif
         }
     }
 }

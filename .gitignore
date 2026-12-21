@@ -8,3 +8,7 @@ xcuserdata/
 
 # GitHub OAuth app client ID and secret (copy Secrets.example.xcconfig)
 Secrets.xcconfig
+
+# Agent worktrees and T6 screenshots
+.claude/
+screenshots/

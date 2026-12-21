@@ -14,7 +14,7 @@ struct DiffView: View {
                     .padding()
             }
             if let patch = file.patch, !patch.isEmpty {
-                PatchView(lines: PatchParser.parse(patch))
+                PatchView(lines: PatchParser.parse(patch)).id(file.filename)   // fresh widths per file
             } else if file.status == "renamed" && file.additions + file.deletions == 0 {
                 ContentUnavailableView("Renamed only", systemImage: "arrow.right.doc.on.clipboard",
                                        description: Text("The contents did not change."))
@@ -29,6 +29,10 @@ struct DiffView: View {
 
 private struct PatchView: View {
     let lines: [DiffLine]
+    // A horizontal scroll view proposes no width, so rows can't fill it; pin every row to the
+    // viewport or the widest row measured so far, so the green and red bands line up.
+    @State private var viewport: CGFloat = 0
+    @State private var widest: CGFloat = 0
 
     var body: some View {
         let changed = PatchParser.changedRows(lines)
@@ -39,10 +43,15 @@ private struct PatchView: View {
                 ScrollView([.vertical, .horizontal]) {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         ForEach(lines.indices, id: \.self) { i in
-                            Row(line: lines[i], digits: digits).id(i)
+                            Row(line: lines[i], digits: digits)
+                                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { widest = max(widest, $0) }
+                                .frame(minWidth: max(viewport, widest), alignment: .leading)
+                                .background(Row.background(lines[i].kind))
+                                .id(i)
                         }
                     }
                 }
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { viewport = $0 }
                 ChangeRail(lineCount: lines.count, added: changed.added, removed: changed.removed) { row in
                     proxy.scrollTo(row, anchor: .center)
                 }
@@ -75,8 +84,6 @@ private struct Row: View {
         }
         .lineLimit(1)
         .fixedSize()
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(background)
         .accessibilityElement(children: .combine)
     }
 
@@ -93,8 +100,8 @@ private struct Row: View {
         }
     }
 
-    private var background: Color {
-        switch line.kind {
+    static func background(_ kind: DiffLine.Kind) -> Color {
+        switch kind {
         case .added: .green.opacity(0.18)
         case .removed: .red.opacity(0.18)
         case .hunk: Color(.secondarySystemBackground)
