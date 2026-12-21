@@ -3,6 +3,8 @@ import SwiftUI
 /// Unified diff of one changed file, with a change rail to jump between hunks.
 struct DiffView: View {
     let file: ChangedFile
+    @AppStorage("wrapLines") private var wrap = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(spacing: 0) {
@@ -14,7 +16,9 @@ struct DiffView: View {
                     .padding()
             }
             if let patch = file.patch, !patch.isEmpty {
-                PatchView(lines: PatchParser.parse(patch)).id(file.filename)   // fresh widths per file
+                PatchView(lines: PatchParser.parse(patch), wrap: wrap)
+                    .id("\(file.filename)|\(typeSize)|\(wrap)")   // fresh row widths when any of these change
+                    .toolbar { Toggle("Wrap lines", systemImage: "text.word.spacing", isOn: $wrap) }
             } else if file.status == "renamed" && file.additions + file.deletions == 0 {
                 ContentUnavailableView("Renamed only", systemImage: "arrow.right.doc.on.clipboard",
                                        description: Text("The contents did not change."))
@@ -29,6 +33,7 @@ struct DiffView: View {
 
 private struct PatchView: View {
     let lines: [DiffLine]
+    let wrap: Bool
     // A horizontal scroll view proposes no width, so rows can't fill it; pin every row to the
     // viewport or the widest row measured so far, so the green and red bands line up.
     @State private var viewport: CGFloat = 0
@@ -40,12 +45,13 @@ private struct PatchView: View {
         let digits = String(lines.map { max($0.oldLine ?? 0, $0.newLine ?? 0) }.max() ?? 0).count
         ScrollViewReader { proxy in
             HStack(spacing: 0) {
-                ScrollView([.vertical, .horizontal]) {
+                ScrollView(wrap ? .vertical : [.vertical, .horizontal]) {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         ForEach(lines.indices, id: \.self) { i in
-                            Row(line: lines[i], digits: digits)
+                            Row(line: lines[i], digits: digits, wrap: wrap)
+                                .padding(.horizontal)
                                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { widest = max(widest, $0) }
-                                .frame(minWidth: max(viewport, widest), alignment: .leading)
+                                .frame(minWidth: wrap ? nil : max(viewport, widest), maxWidth: wrap ? .infinity : nil, alignment: .leading)
                                 .background(Row.background(lines[i].kind))
                                 .id(i)
                         }
@@ -57,24 +63,31 @@ private struct PatchView: View {
                 }
             }
         }
-        .font(.system(.body, design: .monospaced))
+        .font(.callout.monospaced())   // same size as the File view, so switching modes doesn't jump
     }
 }
 
 private struct Row: View {
     let line: DiffLine
     let digits: Int
+    let wrap: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: 0) {
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
             if line.kind == .hunk {
                 Text(line.text).foregroundStyle(.secondary).padding(.vertical, 4)
             } else {
                 Group {
-                    Text(number(line.oldLine))
-                    Text(number(line.newLine))
+                    if typeSize.isAccessibilitySize {
+                        Text(number(line.newLine ?? line.oldLine))   // one gutter leaves room for code; the +/- says which side
+                    } else {
+                        Text(number(line.oldLine))
+                        Text(number(line.newLine))
+                    }
                 }
                 .foregroundStyle(.secondary)
+                .fixedSize()
                 Text(marker + line.text)
                 if line.noNewlineAtEnd {
                     Image(systemName: "return").foregroundStyle(.secondary)
@@ -82,8 +95,8 @@ private struct Row: View {
                 }
             }
         }
-        .lineLimit(1)
-        .fixedSize()
+        .lineLimit(wrap ? nil : 1)
+        .fixedSize(horizontal: !wrap, vertical: true)
         .accessibilityElement(children: .combine)
     }
 

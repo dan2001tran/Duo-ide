@@ -96,7 +96,7 @@ struct CodeView: View {
         var code = AttributedString(text)
         if text.utf8.count <= highlightLimit,
            let coloured = try? await highlighter.attributedText(
-            text, language: highlightAlias(for: f.path), colors: colorScheme == .dark ? .dark(.xcode) : .light(.xcode)) {
+            text, language: highlightAlias(for: f.path), colors: codeColors(dark: colorScheme == .dark)) {
             code = coloured
         }
         let split = await Task.detached { splitLines(code) }.value

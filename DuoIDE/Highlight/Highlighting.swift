@@ -31,3 +31,11 @@ func splitLines(_ text: AttributedString) -> [AttributedString] {
     if start < text.endIndex || lines.isEmpty { lines.append(AttributedString(text[start..<text.endIndex])) }
     return lines
 }
+
+/// Xcode's theme with its green comments and red strings recoloured: here green and red mean added and removed.
+func codeColors(dark: Bool) -> HighlightColors {
+    let xcode = dark ? HighlightColors.dark(.xcode) : .light(.xcode)
+    let fix = dark ? ".hljs-code,.hljs-string,.hljs-meta-string{color:#E5B567}"
+                   : ".hljs-comment,.hljs-quote{color:#5D6C79}.hljs-code,.hljs-meta .hljs-string,.hljs-string{color:#8A5300}"
+    return .custom(css: xcode.css + fix, background: xcode.background)
+}

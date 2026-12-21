@@ -64,10 +64,11 @@ struct EditorView: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             case .ready:
                 TextEditor(text: $text)
-                    .font(.system(.body, design: .monospaced))
+                    .font(.callout.monospaced())
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
                     .scrollContentBackground(.hidden)
+                    .padding(.leading)   // line up with the File view's margin instead of UITextView's few points
                     .background(Color(.systemBackground))
             case .unsupported(let reason):
                 ContentUnavailableView("Can't Edit This File", systemImage: "doc.badge.ellipsis", description: Text(reason))
