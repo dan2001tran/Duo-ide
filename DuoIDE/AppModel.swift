@@ -6,12 +6,98 @@ enum ViewMode: String, CaseIterable, Identifiable {
     var id: Self { self }
 }
 
-/// Shared state: which repo, branch and file are open, and how the file is shown.
+/// Shared state: who is signed in, which repo, branch and file are open, what the branch changed,
+/// and how the open file is shown. Views read it from the environment and call its loaders.
 @Observable @MainActor
 final class AppModel {
-    var hasToken = false
-    var repo: String?
+    private static let tokenKey = "github-token"
+
+    var client: GitHubClient? = Keychain.get(tokenKey).map { GitHubClient(token: $0) }
+    var repos: [Repo] = []
+    var repo: Repo?
+    var branches: [Branch] = []
     var branch: String?
+    var tree: [TreeEntry] = []
+    var treeTruncated = false
+    /// Files that differ between `branch` and the repo's default branch; empty on the default branch.
+    var changes: [ChangedFile] = []
     var selectedPath: String?
     var mode = ViewMode.file
+    var isLoading = false
+    var error: String?
+
+    var isSignedIn: Bool { client != nil }
+
+    func signIn(token: String) {
+        Keychain.set(Self.tokenKey, token)
+        client = GitHubClient(token: token)
+    }
+
+    func signOut() {
+        Keychain.set(Self.tokenKey, "")
+        client = nil
+        repos = []; repo = nil; branches = []; branch = nil
+        tree = []; treeTruncated = false; changes = []; selectedPath = nil; mode = .file
+    }
+
+    func loadRepos() async {
+        await run { client in repos = try await client.repos() }
+    }
+
+    /// Opens a repo on its default branch.
+    func open(_ repo: Repo) async {
+        self.repo = repo
+        await run { client in branches = try await client.branches(repo) }
+        await open(branch: repo.defaultBranch)
+    }
+
+    /// Loads the branch's tree and what it changed against the default branch.
+    func open(branch: String) async {
+        guard let repo else { return }
+        self.branch = branch
+        selectedPath = nil
+        await run { client in
+            async let tree = client.tree(repo, branch: branch)
+            let c = branch == repo.defaultBranch ? nil : try await client.compare(repo, base: repo.defaultBranch, head: branch)
+            let t = try await tree
+            self.tree = t.tree
+            treeTruncated = t.truncated
+            changes = c?.files ?? []
+        }
+    }
+
+    func change(for path: String) -> ChangedFile? {
+        changes.first { $0.filename == path }
+    }
+
+    /// The file at `path` on the current branch. `FileContent.sha` is what `commit` needs.
+    func loadFile(_ path: String) async throws -> FileContent {
+        guard let client, let repo, let branch else { throw APIError.unauthorized }
+        return try await client.file(repo, path: path, ref: branch)
+    }
+
+    /// Commits one file to the current branch, then reloads the tree and changes.
+    /// Throws `APIError.conflict` when the file changed on GitHub after `sha` was read.
+    func commit(path: String, text: String, sha: String, message: String) async throws -> CommitResult {
+        guard let client, let repo, let branch else { throw APIError.unauthorized }
+        let result = try await client.updateFile(repo, path: path, text: text, sha: sha, branch: branch, message: message)
+        await open(branch: branch)
+        selectedPath = path
+        return result
+    }
+
+    /// Runs a load, tracking `isLoading` and `error`; a rejected token signs out.
+    private func run(_ work: (GitHubClient) async throws -> Void) async {
+        guard let client else { return }
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            try await work(client)
+            error = nil
+        } catch APIError.unauthorized {
+            signOut()
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
 }
