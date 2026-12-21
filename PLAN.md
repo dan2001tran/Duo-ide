@@ -1,0 +1,91 @@
+# Duo IDE build plan
+
+A native SwiftUI app for iPhone Duo that opens a GitHub repo as a file tree, shows what an agent changed, and lets Dan edit a file and commit it. Product facts are in PRODUCT.md; Duo layout rules are in CLAUDE.md and bind every ticket.
+
+## How it runs
+
+- **Code source:** GitHub REST API over `URLSession`. No git on the device, no server.
+- **Sign-in:** "Sign in with GitHub" opens GitHub's login page in the system browser sheet (`ASWebAuthenticationSession`) and redirects back to the app at `duoide://oauth`. The app exchanges the returned code for a token (with PKCE) and stores it in the Keychain.
+- **Review:** the app compares the chosen branch with the repo's default branch. Changed files are marked in the tree and open as a diff.
+- **Editing:** edit one file, write a commit message, commit straight to the current branch through the GitHub contents API.
+- **Mac:** builds and tests run on the MacBook with `xcodebuild` and the "iPhone Duo" simulator. Installing on the real phone is Dan's step in Xcode.
+
+## Design brief (Impeccable, Operate mode)
+
+- **Job:** Dan, on the phone, checks an agent's branch. Task surface, so native controls and scanability outrank expression.
+- **Shell:** `NavigationSplitView`. Sidebar is the file tree with a repo and branch picker and a "Changed only" filter. Detail is the code. Closed Duo collapses to a stack: tree, then code.
+- **Liquid Glass:** system glass only (standard bars, `glassEffect`, glass button style). No hand-made blur. Code sits on an opaque background; glass is for the bars and floating controls above it.
+- **Colour:** one tint for interactive elements. Green and red carry added and removed lines and nothing else. Semantic system colours; light and dark both first-class.
+- **Type:** SF for UI, system monospaced for code, all through Dynamic Type styles.
+- **Signature move, the change rail:** a thin vertical strip beside the code that maps the whole file, with a mark wherever the agent changed lines. Tap or drag it to jump. The same add and remove counts appear as a small bar on each changed row in the tree.
+- **Code view modes:** a segmented control switches File, Diff and Edit for the open file.
+- **States every screen needs:** signed out, loading, empty repo or no changes, network error with retry, file too large, binary file, commit conflict.
+- **Anti-goals:** no custom navigation bar, no custom back gesture, no hard-coded sizes, no text in the fold.
+
+## Code rules (Ponytail)
+
+- Smallest code that fully works. No wrappers, protocols or options that have one user.
+- No third-party dependencies except one syntax highlighter (T4 picks it).
+- Each ticket leaves one small Swift Testing test for any new parser or decoder.
+- A known shortcut gets a `// shortcut: <limit>, <when to upgrade>` comment.
+- Before finishing: the app builds for the iPhone Duo simulator and tests pass.
+
+## Tickets
+
+Order: T0, then T1, then T2 to T5 in parallel, then T6, then T7. Each parallel ticket owns its own files and touches no one else's.
+
+### T0 Scaffold (first, alone)
+- Create `DuoIDE.xcodeproj` with an app target and a test target, deployment target iOS 27.1, using folder-synchronised groups so later tickets add files without editing the project file.
+- `DuoIDE/DuoIDEApp.swift`, `DuoIDE/AppModel.swift` (observable: token present, repo, branch, selected path, view mode), `DuoIDE/RootView.swift` (`NavigationSplitView` with placeholder views).
+- Placeholder files the later tickets fill: `Views/FileTreeView.swift`, `Views/CodeView.swift`, `Views/DiffView.swift`, `Views/EditorView.swift`, `Views/ChangeRail.swift`.
+- `.gitignore` for Xcode.
+- Done: builds and launches on the iPhone Duo simulator, showing sidebar plus detail when open and a single column when closed.
+
+### T1 GitHub client and browser sign-in (after T0, alone)
+- `GitHub/GitHubClient.swift`: list repos, list branches, recursive tree for a branch, file contents, compare branch with default branch (changed files and patches), update a file (commit).
+- `GitHub/Models.swift`: `Codable` types for those responses.
+- `GitHub/GitHubAuth.swift`: GitHub OAuth web flow with PKCE through `ASWebAuthenticationSession`, callback `duoide://oauth`, scope `repo`. Check the `state` value on return. Read the current GitHub docs before writing it.
+- `Keychain.swift` and `Views/SignInView.swift` (one "Sign in with GitHub" button, plus sign out). Look at `Ai-Macro-Tracker/ios/MacroTracker/Keychain.swift` and `APIError.swift` first and copy the pattern.
+- Client ID and client secret come from `Secrets.xcconfig`, which is gitignored; commit `Secrets.example.xcconfig` with empty values. GitHub requires the secret for this flow even in native apps and says to ship it with PKCE.
+- `// shortcut: client secret ships inside the app, move the code exchange to a small server before distributing beyond Dan's own phone`.
+- Dan's step before T1 can be tested: register a GitHub OAuth app with callback `duoide://oauth` and put its client ID and secret in `Secrets.xcconfig`. Agents never create the app or handle the secret or Dan's password.
+- Tests: decode saved JSON fixtures for each response; build the authorise URL and parse the callback URL.
+- Done: Dan signs in through the browser sheet and the app lists his repos.
+
+### T2 File tree (parallel)
+- Owns `Views/FileTreeView.swift`.
+- Repo and branch picker, collapsible folder tree from the recursive tree response, "Changed only" filter, add and remove bar on changed rows.
+- Tests: building the nested tree from flat paths.
+
+### T3 Diff view and change rail (parallel)
+- Owns `Views/DiffView.swift`, `Views/ChangeRail.swift`, `Diff/PatchParser.swift`.
+- Parse GitHub's unified patch text into lines; render a unified diff with line numbers and green and red line backgrounds; change rail that maps and jumps.
+- Tests: patch parser on fixtures, including a file with no trailing newline and a renamed file.
+
+### T4 Code view and highlighting (parallel)
+- Owns `Views/CodeView.swift`, `Highlight/`.
+- Read-only file view: monospaced, line numbers, horizontal scroll or wrap toggle, syntax colours.
+- Pick one highlighter package that builds on iOS 27.1 and wrap nothing around it. If none builds cleanly, ship plain monospaced text and say so.
+- Handles large and binary files with a clear message.
+
+### T5 Editor and commit (parallel)
+- Owns `Views/EditorView.swift`, `Views/CommitSheet.swift`.
+- Edit the open file in a text editor, commit sheet with a message field, commit through T1's update call, show the conflict error if the file changed on GitHub and offer reload.
+- Guard against losing unsaved edits when leaving the file or folding the phone.
+- `// shortcut: one file per commit, switch to the Git data API when multi-file commits are needed`.
+
+### T6 Integration and Duo pass (after T2 to T5)
+- Wire the File, Diff and Edit segmented control and all states listed in the design brief.
+- Apply the Liquid Glass and colour rules from the brief.
+- Verify the hinge and fold APIs marked unverified in CLAUDE.md against the SDK; keep code text out of the fold if the API exists.
+- Screenshot closed, half-open and open poses, in light and dark, at a large Dynamic Type size.
+
+### T7 Review (last)
+- Run the Ponytail review on the whole change and the Impeccable finish review on the T6 screenshots. Fix what they find. Write DESIGN.md from the built app.
+
+## Not in this version
+
+- Pull request comments, approve and merge.
+- Direct connection to the Mac for uncommitted agent work.
+- Multi-file commits, creating branches, search across the repo.
+- Side-by-side diff on the open Duo.
