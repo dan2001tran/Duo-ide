@@ -3,16 +3,17 @@ import SwiftUI
 /// Sidebar plus detail on the open Duo; the split view collapses to one column when closed.
 struct RootView: View {
     @Environment(AppModel.self) private var model
-    @State private var columns = NavigationSplitViewVisibility.automatic
     // Room for a nested file name plus its +/- counts; grows with Dynamic Type, not with the device.
     @ScaledMetric private var sidebarWidth = 260
+    // Half-open: the leading edge of a vertical fold, so the tree fills the left page and code the right.
+    @State private var foldX: CGFloat?
 
     var body: some View {
         if model.isSignedIn {
-            NavigationSplitView(columnVisibility: $columns) {
+            NavigationSplitView {
                 FileTreeView()
                     .toolbar { SignOutButton() }
-                    .navigationSplitViewColumnWidth(min: sidebarWidth * 0.75, ideal: sidebarWidth, max: sidebarWidth * 1.3)
+                    .navigationSplitViewColumnWidth(min: foldX ?? sidebarWidth * 0.75, ideal: foldX ?? sidebarWidth, max: foldX ?? sidebarWidth * 1.3)
             } detail: {
                 // When the fold is active (half-open), keep code on the larger side of it, never across it.
                 GeometryReader { geo in
@@ -38,10 +39,9 @@ struct RootView: View {
                         }
                     }
             }
-            // Half-open: hide the sidebar so the code gets the larger side of the fold; the sidebar button brings it back.
-            .onGeometryChange(for: Bool.self) { !$0.reservedRegions(kind: .division).isEmpty } action: { folded in
-                columns = folded ? .detailOnly : .automatic
-            }
+            .onGeometryChange(for: CGFloat?.self) { geo in
+                geo.reservedRegions(kind: .division).map(\.frame).first { $0.height > $0.width }?.minX
+            } action: { foldX = $0 }
             .task { await model.loadRepos() }
         } else {
             SignInView()
