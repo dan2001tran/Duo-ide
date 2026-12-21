@@ -1,0 +1,9 @@
+{
+  "sha": "a2",
+  "filename": "README.md",
+  "status": "modified",
+  "additions": 1,
+  "deletions": 1,
+  "changes": 2,
+  "patch": "@@ -1 +1 @@\n-# Old\n\\ No newline at end of file\n+# New\n\\ No newline at end of file"
+}
