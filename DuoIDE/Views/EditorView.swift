@@ -1,8 +1,141 @@
 import SwiftUI
 
-// Placeholder; a later ticket owns this file.
+/// Edits `AppModel.selectedPath` and commits it to the current branch.
+/// The draft lives in scene storage, so folding the phone or leaving Edit mode keeps it,
+/// and opening a different file while it has edits asks before discarding them.
+// shortcut: one file per commit, switch to the Git data API when multi-file commits are needed
 struct EditorView: View {
+    @Environment(AppModel.self) private var model
+
+    // One draft per scene: which file it is, the sha it started from, the text as loaded, and the edited text.
+    @SceneStorage("editor.repo") private var draftRepo = ""
+    @SceneStorage("editor.branch") private var draftBranch = ""
+    @SceneStorage("editor.path") private var draftPath = ""
+    @SceneStorage("editor.sha") private var sha = ""
+    @SceneStorage("editor.base") private var base = ""
+    @SceneStorage("editor.text") private var text = ""
+
+    @State private var state = LoadState.loading
+    @State private var showCommit = false
+    @State private var conflicted = false
+    @State private var showConflict = false
+
+    enum LoadState { case loading, ready, unsupported(String), failed(String), otherDraft }
+    enum Action: Equatable { case reuse, fetch, ask }
+
+    /// Reuse the stored draft for the same file (a rebuilt view must not refetch over it),
+    /// ask before replacing a draft with edits, otherwise fetch.
+    static func action(open: [String], draft: [String], dirty: Bool) -> Action {
+        if open == draft { return .reuse }
+        return dirty ? .ask : .fetch
+    }
+
+    private var isDirty: Bool { !draftPath.isEmpty && text != base }
+    private var draftName: String { (draftPath as NSString).lastPathComponent }
+    private var openKey: [String] { [model.repo?.fullName ?? "", model.branch ?? "", model.selectedPath ?? ""] }
+
     var body: some View {
-        Text("EditorView")
+        content
+            .task(id: openKey) { await load() }
+            .toolbar {
+                if case .ready = state {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("Commit") { showCommit = true }.disabled(!isDirty)
+                    }
+                }
+            }
+            .sheet(isPresented: $showCommit, onDismiss: { if conflicted { conflicted = false; showConflict = true } }) {
+                CommitSheet(fileName: draftName, commit: commit)
+            }
+            .alert("\(draftName) changed on GitHub", isPresented: $showConflict) {
+                Button("Reload from GitHub", role: .destructive) { Task { await fetch() } }
+                Button("Keep My Edits", role: .cancel) {}
+            } message: {
+                Text("Someone committed to this file after you opened it, so your commit was refused. Reloading gets their version and discards your edits.")
+            }
+    }
+
+    @ViewBuilder private var content: some View {
+        if model.selectedPath == nil {
+            ContentUnavailableView("No File Open", systemImage: "doc", description: Text("Pick a file to edit."))
+        } else {
+            switch state {
+            case .loading:
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .ready:
+                TextEditor(text: $text)
+                    .font(.system(.body, design: .monospaced))
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                    .scrollContentBackground(.hidden)
+                    .background(Color(.systemBackground))
+            case .unsupported(let reason):
+                ContentUnavailableView("Can't Edit This File", systemImage: "doc.badge.ellipsis", description: Text(reason))
+            case .failed(let message):
+                ContentUnavailableView {
+                    Label("Couldn't Load the File", systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text(message)
+                } actions: {
+                    Button("Retry") { Task { await fetch() } }
+                }
+            case .otherDraft:
+                ContentUnavailableView {
+                    Label("Unsaved Edits", systemImage: "pencil")
+                } description: {
+                    Text("\(draftPath) on \(draftBranch) has edits you haven't committed.")
+                } actions: {
+                    if draftRepo == model.repo?.fullName && draftBranch == model.branch {
+                        Button("Back to \(draftName)") { model.selectedPath = draftPath }
+                    } else {
+                        Text("Switch to \(draftBranch) to get back to them.")
+                    }
+                    Button("Discard Edits", role: .destructive) { Task { await fetch() } }
+                }
+            }
+        }
+    }
+
+    private func load() async {
+        guard model.selectedPath != nil else { return }
+        switch Self.action(open: openKey, draft: [draftRepo, draftBranch, draftPath], dirty: isDirty) {
+        case .reuse: state = .ready
+        case .ask: state = .otherDraft
+        case .fetch: await fetch()
+        }
+    }
+
+    /// Loads the open file from GitHub and makes it the draft, replacing any edits.
+    private func fetch() async {
+        guard let path = model.selectedPath else { return }
+        let key = openKey
+        state = .loading
+        do {
+            let file = try await model.loadFile(path)
+            guard !Task.isCancelled else { return }
+            guard let loaded = file.text else {
+                state = .unsupported(file.encoding == "base64"
+                    ? "This is a binary file."
+                    : "This file is too large to edit here (\(file.size.formatted(.byteCount(style: .file)))).")
+                return
+            }
+            (draftRepo, draftBranch, draftPath) = (key[0], key[1], key[2])
+            (sha, base, text) = (file.sha, loaded, loaded)
+            state = .ready
+        } catch {
+            guard !Task.isCancelled else { return }
+            state = .failed(error.localizedDescription)
+        }
+    }
+
+    /// Called by CommitSheet. A conflict closes the sheet and offers a reload; other errors stay in the sheet.
+    private func commit(_ message: String) async throws {
+        let sent = text
+        do {
+            let result = try await model.commit(path: draftPath, text: sent, sha: sha, message: message)
+            (sha, base) = (result.content.sha, sent)
+        } catch APIError.conflict {
+            conflicted = true
+        }
     }
 }
