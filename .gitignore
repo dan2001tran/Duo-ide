@@ -1,0 +1,10 @@
+# Xcode
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xcscmblueprint
+.DS_Store
+
+# GitHub OAuth app client ID and secret (copy Secrets.example.xcconfig)
+Secrets.xcconfig
