@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		D0000000000000000000H001 /* HighlightSwift in Frameworks */ = {isa = PBXBuildFile; productRef = D0000000000000000000K002 /* HighlightSwift */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		D0000000000000000000A001 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -54,6 +58,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D0000000000000000000H001 /* HighlightSwift in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -106,6 +111,9 @@
 				D0000000000000000000S001 /* DuoIDE */,
 			);
 			name = DuoIDE;
+			packageProductDependencies = (
+				D0000000000000000000K002 /* HighlightSwift */,
+			);
 			productName = DuoIDE;
 			productReference = D0000000000000000000F001 /* DuoIDE.app */;
 			productType = "com.apple.product-type.application";
@@ -159,6 +167,9 @@
 			);
 			mainGroup = D0000000000000000000G001;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				D0000000000000000000K001 /* XCRemoteSwiftPackageReference "HighlightSwift" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = D0000000000000000000G002 /* Products */;
 			projectDirPath = "";
@@ -366,6 +377,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		D0000000000000000000K001 /* XCRemoteSwiftPackageReference "HighlightSwift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/appstefan/HighlightSwift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.2.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		D0000000000000000000K002 /* HighlightSwift */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D0000000000000000000K001 /* XCRemoteSwiftPackageReference "HighlightSwift" */;
+			productName = HighlightSwift;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = D0000000000000000000P001 /* Project object */;
 }

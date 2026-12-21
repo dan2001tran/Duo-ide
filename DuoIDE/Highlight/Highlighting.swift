@@ -1,0 +1,33 @@
+import Foundation
+import HighlightSwift
+
+/// One highlight.js context for the whole app; it is slow to load.
+let highlighter = Highlight()
+
+/// Files above this stay plain text.
+/// shortcut: HighlightSwift turns its HTML into an AttributedString on the main actor, so big files would stall scrolling; swap in a token-based highlighter if big files need colour.
+let highlightLimit = 100_000
+
+/// highlight.js alias for a path: the extension ("swift", "py", "ts"), or the bare name ("makefile", "dockerfile").
+func highlightAlias(for path: String) -> String {
+    let name = (path as NSString).lastPathComponent.lowercased()
+    let ext = (name as NSString).pathExtension
+    return ext.isEmpty ? name : ext
+}
+
+/// Splits code into display lines. A final newline ends the last line rather than starting an empty one.
+func splitLines(_ text: AttributedString) -> [AttributedString] {
+    var lines: [AttributedString] = []
+    var start = text.startIndex
+    var i = text.startIndex
+    while i < text.endIndex {
+        let next = text.characters.index(after: i)
+        if text.characters[i].isNewline {
+            lines.append(AttributedString(text[start..<i]))
+            start = next
+        }
+        i = next
+    }
+    if start < text.endIndex || lines.isEmpty { lines.append(AttributedString(text[start..<text.endIndex])) }
+    return lines
+}
