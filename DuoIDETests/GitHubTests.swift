@@ -24,7 +24,6 @@ struct ModelDecodingTests {
         let tree = try fixture("tree", as: Tree.self)
         #expect(!tree.truncated)
         #expect(tree.tree.map(\.type) == ["blob", "tree", "blob"])
-        #expect(tree.tree[1].size == nil)
     }
 
     @Test func contentsDecodesWrappedBase64() throws {
@@ -44,7 +43,6 @@ struct ModelDecodingTests {
     @Test func update() throws {
         let result = try fixture("update", as: CommitResult.self)
         #expect(result.content.sha == "95b966ae1c166bd92f8ae7d1c313e738c731dfc3")
-        #expect(result.commit.sha == "7638417db6d59f3c431d3e1f261cc637155684cd")
     }
 
     @Test func token() throws {

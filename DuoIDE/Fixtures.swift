@@ -34,19 +34,19 @@ final class FixtureProtocol: URLProtocol {
         if path == "/user/repos" { return ok([repo]) }
         if path.hasSuffix("/branches") { return ok([Branch(name: "main"), Branch(name: "agent/fix-login")]) }
         if path.contains("/git/trees/") {
-            return ok(Tree(sha: "t", tree: [
-                TreeEntry(path: "README.md", type: "blob", sha: "r", size: 40),
-                TreeEntry(path: "Assets", type: "tree", sha: "a", size: nil),
-                TreeEntry(path: "Assets/logo.png", type: "blob", sha: "p", size: 6),
-                TreeEntry(path: "Data", type: "tree", sha: "d", size: nil),
-                TreeEntry(path: "Data/big.json", type: "blob", sha: "b", size: 2_400_000),
-                TreeEntry(path: "Sources", type: "tree", sha: "s", size: nil),
-                TreeEntry(path: "Sources/Login.swift", type: "blob", sha: "l", size: 1500),
-                TreeEntry(path: "Sources/main.swift", type: "blob", sha: "m", size: 30),
+            return ok(Tree(tree: [
+                TreeEntry(path: "README.md", type: "blob"),
+                TreeEntry(path: "Assets", type: "tree"),
+                TreeEntry(path: "Assets/logo.png", type: "blob"),
+                TreeEntry(path: "Data", type: "tree"),
+                TreeEntry(path: "Data/big.json", type: "blob"),
+                TreeEntry(path: "Sources", type: "tree"),
+                TreeEntry(path: "Sources/Login.swift", type: "blob"),
+                TreeEntry(path: "Sources/main.swift", type: "blob"),
             ], truncated: false))
         }
         if path.contains("/compare/") {
-            return ok(Comparison(status: "ahead", aheadBy: 3, behindBy: 0, files: [
+            return ok(Comparison(files: [
                 ChangedFile(filename: "Sources/Login.swift", status: "modified", additions: 5, deletions: 1, patch: loginPatch, previousFilename: nil),
                 ChangedFile(filename: "Sources/Legacy/Session.swift", status: "removed", additions: 0, deletions: 3,
                             patch: "@@ -1,3 +0,0 @@\n-struct Session {\n-    var token: String\n-}", previousFilename: nil),

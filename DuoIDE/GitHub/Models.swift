@@ -16,7 +16,6 @@ struct Branch: Codable, Hashable, Identifiable, Sendable {
 
 /// GET /repos/{owner}/{repo}/git/trees/{branch}?recursive=1
 struct Tree: Codable, Sendable {
-    let sha: String
     let tree: [TreeEntry]
     let truncated: Bool           // true when the repo is too big for one recursive call
 }
@@ -24,8 +23,6 @@ struct Tree: Codable, Sendable {
 struct TreeEntry: Codable, Hashable, Identifiable, Sendable {
     let path: String
     let type: String              // "blob" file, "tree" folder, "commit" submodule
-    let sha: String               // blob sha; the same sha updateFile needs
-    let size: Int?                // blobs only
     var id: String { path }
 }
 
@@ -48,9 +45,6 @@ struct FileContent: Codable, Sendable {
 
 /// GET /repos/{owner}/{repo}/compare/{base}...{head}
 struct Comparison: Codable, Sendable {
-    let status: String            // "ahead", "behind", "diverged", "identical"
-    let aheadBy: Int
-    let behindBy: Int
     let files: [ChangedFile]?
 }
 
@@ -74,9 +68,7 @@ struct UpdateFileRequest: Codable, Sendable {
 
 struct CommitResult: Codable, Sendable {
     struct Content: Codable, Sendable { let path: String; let sha: String }
-    struct Commit: Codable, Sendable { let sha: String }
     let content: Content          // the file's new blob sha, for the next edit
-    let commit: Commit
 }
 
 /// POST https://github.com/login/oauth/access_token with Accept: application/json

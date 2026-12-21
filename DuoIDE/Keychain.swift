@@ -23,7 +23,7 @@ enum Keychain {
         guard !value.isEmpty else { return }
         var q = query(key)
         q[kSecValueData as String] = Data(value.utf8)
-        q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+        q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly   // the repo-scope token stays out of backups
         SecItemAdd(q as CFDictionary, nil)
     }
 }

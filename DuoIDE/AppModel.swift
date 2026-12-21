@@ -1,9 +1,8 @@
 import Foundation
 import Observation
 
-enum ViewMode: String, CaseIterable, Identifiable {
+enum ViewMode: String {
     case file, diff, edit
-    var id: Self { self }
 }
 
 /// Shared state: who is signed in, which repo, branch and file are open, what the branch changed,
@@ -53,13 +52,19 @@ final class AppModel {
 
     /// Loads the branch's tree and what it changed against the default branch.
     func open(branch: String) async {
-        guard let repo else { return }
         self.branch = branch
         selectedPath = nil
+        await reload()
+    }
+
+    /// Refetches the current branch's tree and changes, keeping the open file.
+    func reload() async {
+        guard let repo, let branch else { return }
         await run { client in
             async let tree = client.tree(repo, branch: branch)
             let c = branch == repo.defaultBranch ? nil : try await client.compare(repo, base: repo.defaultBranch, head: branch)
             let t = try await tree
+            guard self.repo == repo, self.branch == branch else { return }   // a newer pick won the race
             self.tree = t.tree
             treeTruncated = t.truncated
             changes = c?.files ?? []
@@ -81,8 +86,7 @@ final class AppModel {
     func commit(path: String, text: String, sha: String, message: String) async throws -> CommitResult {
         guard let client, let repo, let branch else { throw APIError.unauthorized }
         let result = try await client.updateFile(repo, path: path, text: text, sha: sha, branch: branch, message: message)
-        await open(branch: branch)
-        selectedPath = path
+        await reload()   // not open(branch:): clearing the selection would tear down the editor mid-commit
         return result
     }
 
