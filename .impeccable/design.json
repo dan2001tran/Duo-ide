@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-21T00:00:00Z",
+  "title": "Design System: Duo IDE",
+  "extensions": {
+    "colorMeta": {
+      "tint": { "role": "primary", "displayName": "System Tint", "canonical": "Color.accentColor (systemBlue; dark #0A84FF)", "tonalRamp": ["#00224D", "#003A80", "#0052B3", "#007AFF", "#3395FF", "#66B0FF", "#99CAFF", "#CCE4FF"] },
+      "added": { "role": "secondary", "displayName": "Added Green", "canonical": "Color.green (systemGreen; dark #30D158)", "tonalRamp": ["#0B2E14", "#124D21", "#1B7232", "#34C759", "#5DD37B", "#85DE9C", "#AEE9BD", "#D6F4DE"] },
+      "removed": { "role": "secondary", "displayName": "Removed Red", "canonical": "Color.red (systemRed; dark #FF453A)", "tonalRamp": ["#4D0E0A", "#801812", "#B3221A", "#FF3B30", "#FF6259", "#FF8A83", "#FFB1AC", "#FFD8D6"] },
+      "code-background": { "role": "neutral", "displayName": "Code Background", "canonical": "UIColor.systemBackground (dark #000000)" },
+      "hunk-background": { "role": "neutral", "displayName": "Hunk Band", "canonical": "UIColor.secondarySystemBackground (dark #1C1C1E)" },
+      "rail-track": { "role": "neutral", "displayName": "Rail Track", "canonical": "HierarchicalShapeStyle.quaternary" },
+      "secondary-label": { "role": "neutral", "displayName": "Secondary Label", "canonical": "HierarchicalShapeStyle.secondary" },
+      "string-light": { "role": "tertiary", "displayName": "String Brown (light)", "canonical": "#8A5300, highlight CSS override" },
+      "string-dark": { "role": "tertiary", "displayName": "String Amber (dark)", "canonical": "#E5B567, highlight CSS override" },
+      "comment-light": { "role": "tertiary", "displayName": "Comment Slate (light)", "canonical": "#5D6C79, highlight CSS override" }
+    },
+    "typographyMeta": {
+      "code": { "displayName": "Code", "purpose": "Every line of code in File, Diff and Edit, and their line numbers." },
+      "body": { "displayName": "Body", "purpose": "Tree rows, pickers, forms, empty states." },
+      "footnote": { "displayName": "Footnote", "purpose": "Rename caption in Diff." },
+      "count": { "displayName": "Count", "purpose": "+N -N on changed tree rows." }
+    },
+    "shadows": [],
+    "motion": [],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Change Rail",
+      "kind": "custom",
+      "refersTo": "change-rail",
+      "description": "16pt scaled strip mapping the file; removed marks leading half red, added trailing half green; tap or drag to jump.",
+      "html": "<div class=\"ds-rail\"><i class=\"ds-rail-add\" style=\"top:10%;height:4%\"></i><i class=\"ds-rail-rem\" style=\"top:40%;height:6%\"></i><i class=\"ds-rail-add\" style=\"top:40%;height:3%\"></i></div>",
+      "css": ".ds-rail { position: relative; width: 16px; height: 240px; background: rgba(60,60,67,0.18); border-left: 0.5px solid rgba(60,60,67,0.29); cursor: pointer; } .ds-rail i { position: absolute; width: 50%; min-height: 2px; } .ds-rail-rem { left: 0; background: #FF3B30; } .ds-rail-add { right: 0; background: #34C759; } .ds-rail:focus-visible { outline: 2px solid #007AFF; }"
+    },
+    {
+      "name": "Diff Rows",
+      "kind": "custom",
+      "refersTo": "diff-row-added",
+      "description": "Unified diff rows: hunk band, context, removed and added tints at 0.18 opacity.",
+      "html": "<div class=\"ds-diff\"><div class=\"ds-hunk\">@@ -11,15 +11,17 @@</div><div>13 13   func login()</div><div class=\"ds-rem\">19    - let a = 1</div><div class=\"ds-add\">   20 + let a = 2</div></div>",
+      "css": ".ds-diff { font: 16px ui-monospace, 'SF Mono', monospace; background: #FFFFFF; white-space: pre; } .ds-diff > div { padding: 0 16px; } .ds-hunk { background: #F2F2F7; color: rgba(60,60,67,0.6); padding: 4px 16px; } .ds-add { background: rgba(52,199,89,0.18); } .ds-rem { background: rgba(255,59,48,0.18); }"
+    },
+    {
+      "name": "Mode Picker",
+      "kind": "nav",
+      "refersTo": "segmented-control",
+      "description": "System segmented File / Diff / Edit picker in the detail's bottom bar; the system draws it on glass.",
+      "html": "<div class=\"ds-seg\" role=\"tablist\"><button aria-selected=\"true\">File</button><button>Diff</button><button>Edit</button></div>",
+      "css": ".ds-seg { display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(255,255,255,0.6); backdrop-filter: blur(12px); box-shadow: 0 2px 12px rgba(0,0,0,0.12); font: 15px -apple-system, system-ui; } .ds-seg button { border: 0; background: none; padding: 6px 14px; border-radius: 999px; } .ds-seg button[aria-selected=true] { background: rgba(120,120,128,0.2); } .ds-seg button:hover { background: rgba(120,120,128,0.12); } .ds-seg button:focus-visible { outline: 2px solid #007AFF; }"
+    },
+    {
+      "name": "Tree Change Count",
+      "kind": "chip",
+      "refersTo": "tree-change-count",
+      "description": "Trailing +N -N on a changed file row (sidebar under redesign).",
+      "html": "<span class=\"ds-count\"><b>+12</b> <s>−3</s></span>",
+      "css": ".ds-count { font: 12px -apple-system, system-ui; font-variant-numeric: tabular-nums; } .ds-count b { font-weight: 400; color: #34C759; } .ds-count s { text-decoration: none; color: #FF3B30; margin-left: 4px; }"
+    },
+    {
+      "name": "Sign-in Button",
+      "kind": "button",
+      "refersTo": "button-glass-prominent",
+      "description": "The only app-chosen glass: .glassProminent 'Sign in with GitHub'.",
+      "html": "<button class=\"ds-btn-glass\">Sign in with GitHub</button>",
+      "css": ".ds-btn-glass { background: #007AFF; color: #fff; border: 0; border-radius: 999px; padding: 12px 22px; font: 600 17px -apple-system, system-ui; box-shadow: 0 2px 10px rgba(0,122,255,0.3); } .ds-btn-glass:hover { background: #3395FF; } .ds-btn-glass:focus-visible { outline: 2px solid #007AFF; outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The System Reviewer",
+    "overview": "Duo IDE is an operating surface, not a branded one. Every bar, list, picker, sheet, alert and empty state is a stock SwiftUI container, so iOS 27's Liquid Glass, vertical Duo toolbars, Dynamic Type and dark mode arrive for free. The only custom surface is the code itself: opaque, monospaced, line-numbered, with a thin change rail beside it.\n\nThe palette is the system palette with one hard reservation: green and red mean added and removed, everywhere, and nothing else. That reservation reaches into syntax highlighting, where the Xcode theme's green comments and red strings are recoloured.\n\nDensity is code-first: the code text gets the width; chrome is the system's minimum. Light and dark are both first-class and need no app-side branching except the highlight theme.",
+    "keyCharacteristics": [
+      "Stock system containers and controls; no custom bars or hand-made blur.",
+      "Opaque system background behind code; glass only on system bars and the sign-in button.",
+      "Green and red carry diff meaning only.",
+      "One monospaced code size (callout) across File, Diff and Edit.",
+      "The change rail is the single signature component."
+    ],
+    "rules": [
+      { "name": "The Diff Owns Green and Red Rule", "body": "Green and red appear only as added and removed: row tints, rail marks, tree counts. Any new use of `.green` or `.red`, including a syntax colour, a success badge or a destructive accent, is a violation; system destructive roles on buttons are the sole exception, as the system styles them.", "section": "colors" },
+      { "name": "The No Literal Colour Rule", "body": "Outside the highlight CSS overrides, colours are system semantic colours, so light and dark need no app code.", "section": "colors" },
+      { "name": "The One Code Size Rule", "body": "All code renders in `.callout.monospaced()`. No fixed point sizes anywhere.", "section": "typography" },
+      { "name": "The Accessibility Gutter Rule", "body": "At accessibility Dynamic Type sizes, Diff shows one line-number column (new, else old); the `+`/`-` marker says which side. Below them, it shows old and new columns.", "section": "typography" },
+      { "name": "The Larger Side Rule", "body": "Code text never crosses an active fold; the detail takes the larger clear side.", "section": "layout" },
+      { "name": "The System Container Rule", "body": "Bars, pickers, sheets and alerts are system containers. No custom bars, no custom back gesture.", "section": "layout" },
+      { "name": "The Glass Is the System's Rule", "body": "Use glass only where the system supplies it, plus the one prominent sign-in button. No `glassEffect` on content.", "section": "elevation" }
+    ],
+    "dos": [
+      "**Do** use Dynamic Type styles for every text, and `.callout.monospaced()` for every line of code.",
+      "**Do** paint `Color(.systemBackground)` behind any code surface.",
+      "**Do** size from the view (`GeometryReader`, `onGeometryChange`, `reservedRegions`) and re-read on every change.",
+      "**Do** keep the File / Diff / Edit picker in the detail's bottom bar and the Wrap lines toggle shared through `@AppStorage(\"wrapLines\")`.",
+      "**Do** use `ContentUnavailableView` with an SF Symbol and, where recovery exists, one action."
+    ],
+    "donts": [
+      "**Don't** use green or red for anything but added and removed, including syntax colours.",
+      "**Don't** add custom bars, hand-made blur or `glassEffect` on content.",
+      "**Don't** hard-code point sizes, screen sizes, or check orientation or idiom.",
+      "**Don't** let code text cross an active fold."
+    ]
+  }
+}

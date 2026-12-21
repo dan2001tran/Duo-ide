@@ -56,43 +56,39 @@ struct EditorView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if model.selectedPath == nil {
-            ContentUnavailableView("No File Open", systemImage: "doc", description: Text("Pick a file to edit."))
-        } else {
-            switch state {
-            case .loading:
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-            case .ready:
-                TextEditor(text: $text)
-                    .font(.callout.monospaced())
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-                    .scrollContentBackground(.hidden)
-                    .padding(.leading)   // line up with the File view's margin instead of UITextView's few points
-                    .background(Color(.systemBackground))
-            case .unsupported(let reason):
-                ContentUnavailableView("Can't Edit This File", systemImage: "doc.badge.ellipsis", description: Text(reason))
-            case .failed(let message):
-                ContentUnavailableView {
-                    Label("Couldn't Load the File", systemImage: "exclamationmark.triangle")
-                } description: {
-                    Text(message)
-                } actions: {
-                    Button("Retry") { Task { await fetch() } }
+        switch state {
+        case .loading:
+            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .ready:
+            TextEditor(text: $text)
+                .font(.callout.monospaced())
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .scrollContentBackground(.hidden)
+                .padding(.leading)   // line up with the File view's margin instead of UITextView's few points
+                .background(Color(.systemBackground))
+        case .unsupported(let reason):
+            ContentUnavailableView("Can't edit this file", systemImage: "doc.badge.ellipsis", description: Text(reason))
+        case .failed(let message):
+            ContentUnavailableView {
+                Label("Couldn't load file", systemImage: "exclamationmark.triangle")
+            } description: {
+                Text(message)
+            } actions: {
+                Button("Retry") { Task { await fetch() } }
+            }
+        case .otherDraft:
+            ContentUnavailableView {
+                Label("Unsaved edits", systemImage: "pencil")
+            } description: {
+                Text("\(draftPath) on \(draftBranch) has edits you haven't committed.")
+            } actions: {
+                if draftRepo == model.repo?.fullName && draftBranch == model.branch {
+                    Button("Back to \(draftName)") { model.selectedPath = draftPath }
+                } else {
+                    Text("Switch to \(draftBranch) to get back to them.")
                 }
-            case .otherDraft:
-                ContentUnavailableView {
-                    Label("Unsaved Edits", systemImage: "pencil")
-                } description: {
-                    Text("\(draftPath) on \(draftBranch) has edits you haven't committed.")
-                } actions: {
-                    if draftRepo == model.repo?.fullName && draftBranch == model.branch {
-                        Button("Back to \(draftName)") { model.selectedPath = draftPath }
-                    } else {
-                        Text("Switch to \(draftBranch) to get back to them.")
-                    }
-                    Button("Discard Edits", role: .destructive) { Task { await fetch() } }
-                }
+                Button("Discard Edits", role: .destructive) { Task { await fetch() } }
             }
         }
     }
