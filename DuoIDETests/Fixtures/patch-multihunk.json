@@ -1,0 +1,9 @@
+{
+  "sha": "a1",
+  "filename": "Sources/App.swift",
+  "status": "modified",
+  "additions": 2,
+  "deletions": 1,
+  "changes": 3,
+  "patch": "@@ -1,3 +1,4 @@\n import SwiftUI\n+import Observation\n \n struct App {\n@@ -20,4 +21,4 @@ struct App {\n     var body: some View {\n-        Text(\"hi\")\n+        Text(\"hello\")\n     }\n }"
+}

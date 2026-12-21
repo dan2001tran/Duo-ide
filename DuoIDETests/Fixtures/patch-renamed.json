@@ -1,0 +1,10 @@
+{
+  "sha": "a3",
+  "filename": "Sources/Login.swift",
+  "status": "renamed",
+  "additions": 1,
+  "deletions": 1,
+  "changes": 2,
+  "previous_filename": "Sources/Auth.swift",
+  "patch": "@@ -5,3 +5,3 @@ import Foundation\n \n-struct Auth {}\n+struct Login {}\n "
+}
