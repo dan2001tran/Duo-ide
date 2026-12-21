@@ -109,7 +109,7 @@ HighlightSwift's Xcode theme (`codeColors(dark:)`), light or dark by colour sche
 **Character:** The system's own pairing; the app adds no face and no fixed size.
 
 ### Hierarchy
-- **Title** (system inline navigation title): the open file's name, owned by the detail column; the sidebar title is the repo name or "Repositories".
+- **Title** (system inline navigation title): the open file's name, owned by the detail column; the sidebar title is the repo name (branch as subtitle) or "Repositories".
 - **Code** (callout, monospaced): File, Diff and Edit all use it, so switching modes never changes text size. Line numbers share it, padded with spaces to the widest number so the gutter aligns.
 - **Body** (system list/body): tree rows, pickers, form fields, empty states.
 - **Footnote** (footnote, secondary): the "old → new" rename caption in Diff.
@@ -126,7 +126,7 @@ HighlightSwift's Xcode theme (`codeColors(dark:)`), light or dark by colour sche
 
 **Mode switch.** When a file is open, a File / Diff / Edit segmented `Picker` sits in the detail's bottom bar (`ToolbarItem(.bottomBar)`, `.fixedSize()`). The system renders it as a floating glass capsule.
 
-**Fold.** The detail reads `geo.reservedRegions(kind: .division)`. If an active fold band crosses the detail, the detail is framed to the largest of the four rects clear of the band (`RootView.area`). Half-open, the band is active and code stays on the larger side. Fully open, the region is inactive (so it is not returned) and content spans the whole display. Layout never reads screen size, orientation or device idiom.
+**Fold.** The detail reads `geo.reservedRegions(kind: .division)`. If an active fold band crosses the detail, the detail is framed to the largest of the four rects clear of the band (`RootView.area`). Half-open, the band is active: the sidebar is sized to end at the fold, so the tree fills the left page and the detail the right; if the band still crosses the detail, the detail takes the larger clear side. Fully open, the region is inactive (so it is not returned) and content spans the whole display. Layout never reads screen size, orientation or device idiom.
 
 **Code geometry.** File and Diff scroll both axes unless wrapping; the change rail sits flush on the trailing edge outside the scroll view. File content is inset by the system default padding; Edit adds a matching leading inset to `TextEditor`. Diff rows inset horizontally and are pinned to the wider of the viewport and the widest row seen, so row tints span evenly while scrolling sideways.
 
@@ -160,8 +160,8 @@ No app-defined radii. Shapes come from system controls (capsule segmented contro
 - Gutter: old and new numbers, or one at accessibility sizes; `+`, `-` or space marker; trailing `return` glyph for "No newline at end of file".
 - Renamed files show a footnote caption "old → new" above the patch.
 
-### File Tree (about to change: being redesigned)
-As built: an inset-grouped `List` with a top section of Repository picker, Branch picker and "Changed only" toggle, then an `OutlineGroup` of folder and doc labels; folders are not selectable. Changed files show trailing `+N −N` counts (VoiceOver: "N added, M removed"). A footer warns when GitHub truncated the tree. The sidebar uses the system default split-view width, which on the open Duo is too wide for file names; its width and the placement of the repo/branch/filter controls are under redesign and this section will be rewritten.
+### File Tree
+A `List` whose first rows are the tree itself: an `OutlineGroup` of folder and doc labels; folders are not selectable. Repository picker, Branch picker and "Changed only" live in one toolbar filter `Menu` beside Sign Out; the menu's icon fills while "Changed only" is on. The title is the repo name with the branch as `navigationSubtitle`. Changed files show trailing `+N −N` counts (VoiceOver: "N added, M removed"). A footer warns when GitHub truncated the tree. Width: `navigationSplitViewColumnWidth` around a 260 pt `@ScaledMetric` ideal (0.75× to 1.3×), so it grows with Dynamic Type, never with the device. Half-open, the column is sized to the fold's leading edge: tree on the left page, code on the right.
 
 ### Buttons and Sheets
 - System buttons in tint; "Commit" in the Edit toolbar's primary action, disabled until the draft differs from the loaded text.
