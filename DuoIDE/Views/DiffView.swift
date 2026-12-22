@@ -150,10 +150,13 @@ private struct Specimen<RowView: View>: View {
             tag(header.map { lines[$0].text } ?? "", added: added, removed: removed)
                 .id(header ?? -1_000_000 - number)   // the rail can land on the header row
             Rectangle().fill(Theme.hairline).frame(height: 1)
-            ScrollView(wrap ? [] : .horizontal) {
-                VStack(alignment: .leading, spacing: 0) { ForEach(body, id: \.self) { row($0) } }
+            let rows = VStack(alignment: .leading, spacing: 0) { ForEach(body, id: \.self) { row($0) } }
+            if wrap {
+                rows   // a ScrollView with no axes would collapse to 10pt in the lazy stack
+            } else {
+                ScrollView(.horizontal) { rows }
+                    .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
             }
-            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
             Spacer().frame(height: 6)
         }
         .background(lifted ? Theme.lid : Theme.lidDimmed, in: .rect(cornerRadius: 14))
