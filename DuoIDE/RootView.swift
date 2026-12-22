@@ -17,7 +17,15 @@ struct RootView: View {
         if model.isSignedIn {
             NavigationSplitView {
                 FileTreeView(closed: closed)
-                    .toolbar { SignOutButton() }
+                    .toolbar {
+                        ToolbarItem { SignOutButton() }
+                        // The tree's own subtitle is the branch, so the note sits in the bottom bar here.
+                        if model.isOffline {
+                            ToolbarItem(placement: .bottomBar) {
+                                Text(offlineNote).font(.footnote).fixedSize()
+                            }
+                        }
+                    }
                     .containerBackground(page, for: .navigation)
                     .navigationSplitViewColumnWidth(min: foldX ?? sidebarWidth * 0.75, ideal: foldX ?? sidebarWidth, max: foldX ?? sidebarWidth * 1.3)
             } detail: {
@@ -79,12 +87,14 @@ struct RootView: View {
         return sides.max { $0.width * $0.height < $1.width * $1.height }!
     }
 
+    private let offlineNote = "Offline, saved copy"
+
     /// "Sources/Auth · +14 −3": where the open file lives and how much the agent changed in it.
     private var subtitle: String {
         guard let path = model.selectedPath else { return "" }
         let folder = (path as NSString).deletingLastPathComponent
         let counts = model.change(for: path).map { "+\($0.additions) −\($0.deletions)" }
-        return [folder.isEmpty ? nil : folder, counts].compactMap { $0 }.joined(separator: " · ")
+        return [model.isOffline ? offlineNote : nil, folder.isEmpty ? nil : folder, counts].compactMap { $0 }.joined(separator: " · ")
     }
 
     @ViewBuilder private var detail: some View {
