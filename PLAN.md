@@ -112,6 +112,21 @@ T8 and T9 share `EditorView.swift` and T10 and T11 share `DiffView.swift`, so ea
 - Repro: closed pose, tap the name "Sources". It opens as a file and shows "GitHub error 404". The arrow works.
 - Done: tapping anywhere on a folder row expands or collapses it and never selects it, in all three poses; files still open.
 
+## Feature tickets
+
+### T13 Cloud dictation with your own OpenAI key
+Merges after T8 and T9, because it also hooks into `EditorView.swift`.
+- Why a key: a ChatGPT or Claude subscription cannot pay for speech-to-text in another app (OpenAI's sign-in flow excludes the transcription API; Anthropic bars it and has no audio input). Checked 2026-12-21.
+- Owns new files `Dictation/Transcriber.swift` and `Views/DictationButton.swift`, plus the microphone usage text in `Info.plist`. Only small hooks in `Views/EditorView.swift` and `Views/CommitSheet.swift`.
+- Mic button in the editor toolbar and the commit sheet: tap to record, tap to stop. The text lands at the cursor, replacing any selection (commit sheet: at the end of the message).
+- Request: `POST https://api.openai.com/v1/audio/transcriptions`, multipart over `URLSession`, model `gpt-transcribe`, an m4a file, and the open file's identifiers as `keywords[]` (one line each, no `<` or `>`). Read `text` from the JSON reply. No other OpenAI model: the older ones shut down 2027-02-26.
+- Key: Dan pastes it once into a secure field shown when no key is stored, and can replace or remove it. It lives in the existing `Keychain` helper only, never in the repo, `Secrets.xcconfig` or logs. That screen says audio and names from the open file go to OpenAI and are billed to the key.
+- States: no key, microphone denied (with a way to Settings), recording, transcribing, key rejected, network error. Leaving the screen or backgrounding the app stops recording; the audio file is deleted afterwards.
+- Text returned after the open file changed is never inserted into the other file.
+- `-fixtures` answers the call with canned text, so nothing reaches the network.
+- Tests: the multipart request, keyword extraction, reply decoding, insertion at a cursor and over a selection.
+- Done: builds and tests pass; with `-fixtures`, dictated text lands at the cursor in the editor and in the commit message, in all three poses. A real transcription is Dan's check, with his own key.
+
 ## Not in this version
 
 - Pull request comments, approve and merge.
