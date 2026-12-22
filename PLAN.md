@@ -127,9 +127,39 @@ Merges after T8 and T9, because it also hooks into `EditorView.swift`.
 - Tests: the multipart request, keyword extraction, reply decoding, insertion at a cursor and over a selection.
 - Done: builds and tests pass; with `-fixtures`, dictated text lands at the cursor in the editor and in the commit message, in all three poses. A real transcription is Dan's check, with his own key.
 
+## Local files and offline tickets (2026-12-22)
+
+Order: T14, T15 and T17a in parallel, each owning its own files; merge; then T16; then T17b. The second wave shares `EditorView.swift` and `AppModel.swift`, so it is not parallel.
+
+### T14 Drafts saved as files (parallel)
+- Owns new `Storage/DraftStore.swift` and its tests, `Views/EditorView.swift`, `Views/FileTreeView.swift`, plus one line in `AppModel.swift` (`let drafts = DraftStore()`).
+- One JSON file per edited file in Application Support (included in backups), keyed by source, branch and path. It holds the text, the text as loaded and the sha it started from. Replaces the editor's scene storage and the "Unsaved edits" screen: every file keeps its own draft.
+- Written about half a second after typing stops, and at once when the editor goes away, the file changes or the app leaves the foreground. A failed write is shown, never swallowed.
+- The tree marks files with a draft with a pencil, and the summary line counts them. Text equal to the loaded text is not a draft.
+- A draft goes away when its commit succeeds or Dan chooses Discard Edits, which asks first.
+- Done: drafts in two files both survive a force quit; the fast-typing fix (T8) still holds.
+
+### T15 Offline copy for reading (parallel)
+- Owns new `Storage/OfflineCache.swift` and its tests, `AppModel.swift`, `RootView.swift`, `Views/CodeView.swift`, `Fixtures.swift`.
+- Keeps the last good repo list, branches, tree, changes and every opened file in Caches (not backed up). Read only when GitHub can't be reached (`APIError.transport`); any answer from GitHub, errors included, wins. Online always loads fresh.
+- `AppModel.isOffline` drives a small "Offline, saved copy" note. A file never opened says it isn't saved for offline.
+- Signing out deletes the copy. `-fixturesOffline` makes the canned repo fail as if there were no network.
+- Done: after one online run, a relaunch offline shows the tree, the diff and any opened file.
+
+### T16 Committing after being offline (second wave)
+- Owns `Views/EditorView.swift`, `Views/CommitSheet.swift`, `Views/SignInView.swift`.
+- Commit with no network says the edits are saved on the phone. Dan commits again himself when back online; nothing is sent automatically. The draft's sha still catches a file that changed on GitHub.
+- Signing out deletes drafts too, and warns first when there are any.
+
+### T17 Open a local project folder
+- **T17a Folder access (parallel):** owns new `Storage/LocalFolder.swift` and its tests. Security-scoped bookmark for a picked folder, its file tree as `TreeEntry` values, reading a file as `FileContent`, and a save that refuses when the file changed since it was read. Skips `.git` and `node_modules`. Never reads or writes outside the folder.
+- **T17b Folder in the app (second wave):** "Open Folder" (system picker), recent folders in the repository menu, usable without signing in. File and Edit only: no Diff, change rail or commit; Commit becomes Save. A folder whose access lapsed asks to be picked again.
+- Done: a folder picked once reopens after a relaunch, its tree browses, and a saved edit is in the file, with no network.
+
 ## Not in this version
 
 - Pull request comments, approve and merge.
 - Direct connection to the Mac for uncommitted agent work.
 - Multi-file commits, creating branches, search across the repo.
 - Side-by-side diff on the open Duo.
+- Downloading whole repos, committing automatically on reconnect, git inside local folders, showing drafts in the Files app.
