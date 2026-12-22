@@ -47,6 +47,8 @@ struct EditorView: View {
     var body: some View {
         content
             .task(id: openKey) { await load() }
+            // With the keyboard up the system hides the title and Commit on scroll.
+            .toolbarMinimizationBehavior(.never, for: .navigationBar)
             .toolbar {
                 if case .ready = state {
                     ToolbarItem(placement: .primaryAction) {
