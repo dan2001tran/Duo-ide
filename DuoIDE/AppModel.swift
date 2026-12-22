@@ -24,6 +24,7 @@ final class AppModel {
     var mode = ViewMode.file
     var isLoading = false
     var error: String?
+    let drafts = DraftStore()
 
     var isSignedIn: Bool { client != nil }
 
