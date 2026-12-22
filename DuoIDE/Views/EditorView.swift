@@ -13,8 +13,12 @@ struct EditorView: View {
     @SceneStorage("editor.path") private var draftPath = ""
     @SceneStorage("editor.sha") private var sha = ""
     @SceneStorage("editor.base") private var base = ""
-    @SceneStorage("editor.text") private var text = ""
+    @SceneStorage("editor.text") private var savedText = ""
 
+    // Scene storage and @State can both read back older text while keystrokes are still queued, and
+    // TextEditor then overwrites the newer ones. A reference always reads current, so the editor uses
+    // that and storage only gets a copy.
+    @State private var draft = Draft()
     @State private var state = LoadState.loading
     @State private var showCommit = false
     @State private var conflicted = false
@@ -30,6 +34,12 @@ struct EditorView: View {
         return dirty ? .ask : .fetch
     }
 
+    @Observable final class Draft { var text = "" }
+
+    private var text: String {
+        get { draft.text }
+        nonmutating set { (draft.text, savedText) = (newValue, newValue) }
+    }
     private var isDirty: Bool { !draftPath.isEmpty && text != base }
     private var draftName: String { (draftPath as NSString).lastPathComponent }
     private var openKey: [String] { [model.repo?.fullName ?? "", model.branch ?? "", model.selectedPath ?? ""] }
@@ -60,7 +70,7 @@ struct EditorView: View {
         case .loading:
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
         case .ready:
-            TextEditor(text: $text)
+            TextEditor(text: Binding(get: { text }, set: { text = $0 }))
                 .font(.callout.monospaced())
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
@@ -95,6 +105,7 @@ struct EditorView: View {
 
     private func load() async {
         guard model.selectedPath != nil else { return }
+        draft.text = savedText
         switch Self.action(open: openKey, draft: [draftRepo, draftBranch, draftPath], dirty: isDirty) {
         case .reuse: state = .ready
         case .ask: state = .otherDraft
