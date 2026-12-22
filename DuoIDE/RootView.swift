@@ -3,6 +3,11 @@ import SwiftUI
 /// Sidebar plus detail on the open Duo; the split view collapses to one column when closed.
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    /// The split view is one column. Read here because a sidebar column always calls itself compact.
+    private var closed: Bool { sizeClass == .compact }
+    /// Open, one wash runs behind both clear columns; closed, the columns are a stack and each page carries it.
+    private var page: AnyShapeStyle { closed ? AnyShapeStyle(Theme.backdrop) : AnyShapeStyle(.clear) }
     // Room for a nested file name plus its +/- counts; grows with Dynamic Type, not with the device.
     @ScaledMetric private var sidebarWidth = 260
     // Half-open: the leading edge of a vertical fold, so the tree fills the left page and code the right.
@@ -11,8 +16,9 @@ struct RootView: View {
     var body: some View {
         if model.isSignedIn {
             NavigationSplitView {
-                FileTreeView()
+                FileTreeView(closed: closed)
                     .toolbar { SignOutButton() }
+                    .containerBackground(page, for: .navigation)
                     .navigationSplitViewColumnWidth(min: foldX ?? sidebarWidth * 0.75, ideal: foldX ?? sidebarWidth, max: foldX ?? sidebarWidth * 1.3)
             } detail: {
                 // When the fold is active (half-open), keep code on the larger side of it, never across it.
@@ -22,7 +28,8 @@ struct RootView: View {
                         .frame(width: area.width, height: area.height)
                         .offset(x: area.minX, y: area.minY)
                 }
-                    .background(Theme.felt)
+                    .containerBackground(page, for: .navigation)
+                    .containerBackground(Theme.backdrop, for: .navigationSplitView)
                     // The detail owns the title so every mode shows the open file's name.
                     .navigationTitle(model.selectedPath.map { ($0 as NSString).lastPathComponent } ?? "")
                     .navigationBarTitleDisplayMode(.inline)
@@ -45,7 +52,7 @@ struct RootView: View {
                 geo.reservedRegions(kind: .division).map(\.frame).first { $0.height > $0.width }?.minX
             } action: { foldX = $0 }
             .task { await model.loadRepos() }
-            .tint(Theme.brass)
+            .tint(Theme.accent)
         } else {
             // The sign-in lid stays on one side of a half-open fold, like the code does.
             GeometryReader { geo in
@@ -54,8 +61,8 @@ struct RootView: View {
                     .frame(width: area.width, height: area.height)
                     .offset(x: area.minX, y: area.minY)
             }
-                .tint(Theme.brass)
-                .background(Theme.felt)
+                .tint(Theme.accent)
+                .background(Theme.backdrop, ignoresSafeAreaEdges: .all)
         }
     }
 

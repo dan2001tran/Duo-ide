@@ -32,14 +32,14 @@ func splitLines(_ text: AttributedString) -> [AttributedString] {
     return lines
 }
 
-/// Xcode's theme re-keyed to the Specimen Vitrine palette (lilac keywords, sky types, amber strings, bone comments),
+/// Xcode's theme re-keyed to the Liquid Glass palette (violet keywords, sky types, amber strings, slate comments),
 /// with no green or red: here those mean added and removed.
 func codeColors(dark: Bool) -> HighlightColors {
     let xcode = dark ? HighlightColors.dark(.xcode) : .light(.xcode)
     let fix = dark
-        ? ".hljs-keyword,.hljs-literal,.hljs-built_in{color:#C7A6F0}.hljs-type,.hljs-title,.hljs-title.class_{color:#8FC3E8}"
-          + ".hljs-code,.hljs-string,.hljs-meta-string{color:#E5B567}.hljs-number{color:#E9C98A}.hljs-comment,.hljs-quote{color:#8C93A8}"
-        : ".hljs-keyword,.hljs-literal,.hljs-built_in{color:#6B3A8C}.hljs-type,.hljs-title,.hljs-title.class_{color:#255A86}"
-          + ".hljs-comment,.hljs-quote{color:#5D6C79}.hljs-code,.hljs-meta .hljs-string,.hljs-string{color:#8A5300}.hljs-number{color:#7A4E12}"
+        ? ".hljs-keyword,.hljs-literal,.hljs-built_in{color:#C9A8FF}.hljs-type,.hljs-title,.hljs-title.class_{color:#7DD0FF}"
+          + ".hljs-code,.hljs-string,.hljs-meta-string{color:#FFC078}.hljs-number{color:#FFDB8A}.hljs-comment,.hljs-quote{color:#9AA8BF}"
+        : ".hljs-keyword,.hljs-literal,.hljs-built_in{color:#6E35B0}.hljs-type,.hljs-title,.hljs-title.class_{color:#075E8F}"
+          + ".hljs-comment,.hljs-quote{color:#526173}.hljs-code,.hljs-meta .hljs-string,.hljs-string{color:#8F4700}.hljs-number{color:#7A4B00}"
     return .custom(css: xcode.css + fix, background: xcode.background)
 }

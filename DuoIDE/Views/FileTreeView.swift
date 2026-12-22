@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Sidebar: the branch's files as a collapsible tree; repo, branch and "Changed only" sit in a toolbar menu.
 struct FileTreeView: View {
+    var closed = true
     @Environment(AppModel.self) private var model
     @State private var changedOnly = false
     @State private var expanded: Set<String> = []
@@ -19,6 +20,8 @@ struct FileTreeView: View {
             } else {
                 Section {
                     ForEach(nodes) { TreeRow(node: $0, expanded: $expanded, label: row) }
+                        // Closed, the list draws opaque cards; let the wash through. Open, the system sidebar is already clear.
+                        .listRowBackground(closed ? Theme.lidDimmed : nil)
                 } header: {
                     if !model.changes.isEmpty { summary }
                 } footer: {
@@ -27,7 +30,7 @@ struct FileTreeView: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(Theme.feltDeep)
+        .background(closed ? .clear : Theme.lid)   // the system sidebar glass alone turns grey in dark mode
         .navigationTitle(model.repo?.name ?? "Repositories")
         .navigationSubtitle(model.branch ?? "")
         .toolbar {
@@ -66,7 +69,7 @@ struct FileTreeView: View {
     private var summary: some View {
         let added = model.changes.reduce(0) { $0 + $1.additions }, removed = model.changes.reduce(0) { $0 + $1.deletions }
         return HStack(spacing: 6) {
-            Text("\(model.changes.count) changed").foregroundStyle(Theme.brassText)
+            Text("\(model.changes.count) changed").foregroundStyle(Theme.accent)
             Text("+\(added)").foregroundStyle(Theme.addedInk)
             Text("−\(removed)").foregroundStyle(Theme.removedInk)
         }
@@ -78,15 +81,15 @@ struct FileTreeView: View {
 
     private func row(_ node: FileNode) -> some View {
         let change = node.children == nil ? model.change(for: node.path) : nil
-        // A folder takes the brass mark when anything inside it changed, so collapsed folders still lead to the work.
+        // A folder takes the accent mark when anything inside it changed, so collapsed folders still lead to the work.
         let touched = change != nil || (node.children != nil && model.changes.contains { $0.filename.hasPrefix(node.path + "/") })
         return HStack {
             Label {
                 Text(node.name)
             } icon: {
                 Image(systemName: node.children == nil ? "doc" : "folder")
-                    // Brass marks a file the agent touched; untouched files stay quiet.
-                    .foregroundStyle(touched ? AnyShapeStyle(Theme.brass) : AnyShapeStyle(.secondary))
+                    // The accent marks a file the agent touched; untouched files stay quiet.
+                    .foregroundStyle(touched ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.secondary))
                     .symbolVariant(touched ? .fill : .none)
             }
             .lineLimit(1)

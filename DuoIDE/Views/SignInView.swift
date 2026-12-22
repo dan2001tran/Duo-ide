@@ -15,17 +15,15 @@ struct SignInView: View {
             Text(error ?? "Sign in to open your GitHub repositories.")
         } actions: {
             Button { Task { await signIn() } } label: {
-                // White on light brass fails contrast in dark mode; the brass label ink passes in both.
-                Text("Sign in with GitHub").foregroundStyle(Theme.onBrass)
+                // White fails contrast on the bright dark-mode accent; this ink passes in both.
+                Text("Sign in with GitHub").foregroundStyle(Theme.onAccent)
             }
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.borderedProminent)
                 .disabled(working)
         }
-        // The first screen already sits on a lid over the felt, like every specimen after it.
+        // The first screen already sits on a glass lid over the wash, like every specimen after it.
         .frame(maxWidth: 420, maxHeight: 360)
-        .background(Theme.lid, in: .rect(cornerRadius: 20))
-        .overlay { RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.hairline) }
-        .shadow(color: .black.opacity(0.3), radius: 24, y: 12)
+        .background { Color.clear.glassEffect(.regular.tint(Theme.lid), in: .rect(cornerRadius: 28)) }
         .padding(24)
     }
 

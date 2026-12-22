@@ -14,7 +14,7 @@ A native SwiftUI app for iPhone Duo that opens a GitHub repo as a file tree, sho
 
 - **Job:** Dan, on the phone, checks an agent's branch. Task surface, so native controls and scanability outrank expression.
 - **Shell:** `NavigationSplitView`. Sidebar is the file tree with a repo and branch picker and a "Changed only" filter. Detail is the code. Closed Duo collapses to a stack: tree, then code.
-- **Liquid Glass:** system glass only (standard bars, `glassEffect`, glass button style). No hand-made blur. Code sits on an opaque background; glass is for the bars and floating controls above it.
+- **Liquid Glass:** system glass only (standard bars, `glassEffect`, glass button style). No hand-made blur. The focused diff hunk is glass too, over a soft colour wash (changed 2026-12-22, see DESIGN.md).
 - **Colour:** one tint for interactive elements. Green and red carry added and removed lines and nothing else. Semantic system colours; light and dark both first-class.
 - **Type:** SF for UI, system monospaced for code, all through Dynamic Type styles.
 - **Signature move, the change rail:** a thin vertical strip beside the code that maps the whole file, with a mark wherever the agent changed lines. Tap or drag it to jump. The same add and remove counts appear as a small bar on each changed row in the tree.
