@@ -40,9 +40,11 @@ private struct PatchView: View {
     @State private var viewport: CGFloat = 0
     @State private var widest: [Int: CGFloat] = [:]
     /// Each lid's vertical span in the scroll view's visible space; the lid under the middle of the screen has focus and the others dim.
-    /// Lid ids are negative so they never clash with row ids.
+    /// Lid ids are negative; rows are jumped to by `jumpID`.
     @State private var lidSpans: [Int: ClosedRange<CGFloat>] = [:]
     @State private var viewportHeight: CGFloat = 0
+    /// Row the rail asked for in a lid that isn't laid out yet; the lid centres it once it has a position.
+    @State private var pendingRow: Int?
     /// Syntax-coloured code per row, filled in once highlighting finishes; plain text until then.
     @State private var coloured: [Int: AttributedString] = [:]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -71,7 +73,6 @@ private struct PatchView: View {
                                     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { widest[id] = max(widest[id] ?? 0, $0) }
                                     .frame(minWidth: wrap ? nil : max(lidWidth, widest[id] ?? 0), maxWidth: wrap ? .infinity : nil, alignment: .leading)
                                     .background(Row.background(lines[i].kind))
-                                    .id(i)
                             }
                             .frame(width: lidWidth > 0 ? lidWidth : nil)
                             .contentShape(.rect)
@@ -81,7 +82,13 @@ private struct PatchView: View {
                             .onGeometryChange(for: ClosedRange<CGFloat>.self) {
                                 let f = $0.frame(in: .scrollView)
                                 return f.minY...max(f.minY, f.maxY)
-                            } action: { lidSpans[id] = $0 }
+                            } action: {
+                                lidSpans[id] = $0
+                                if let row = pendingRow, hunks[h].contains(row) {
+                                    pendingRow = nil
+                                    proxy.scrollTo(jumpID(row), anchor: .center)
+                                }
+                            }
                             .onDisappear { lidSpans[id] = nil }
                         }
                     }
@@ -91,12 +98,14 @@ private struct PatchView: View {
                 .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: focused)
                 .onGeometryChange(for: CGSize.self) { $0.size } action: { viewport = $0.width; viewportHeight = $0.height }
                 ChangeRail(lineCount: lines.count, added: changed.added, removed: changed.removed) { row in
-                    // Lids are the lazy children, so bring the row's lid in first, then centre the row itself.
                     guard let h = hunks.firstIndex(where: { $0.contains(row) }) else { return }
-                    proxy.scrollTo(-(h + 1), anchor: .top)
-                    Task { @MainActor in
-                        await Task.yield()
-                        proxy.scrollTo(row, anchor: .center)
+                    // Lids are the lazy children, so a row can only be found once its lid is loaded.
+                    if lidSpans[-(h + 1)] != nil {
+                        pendingRow = nil
+                        proxy.scrollTo(jumpID(row), anchor: .center)
+                    } else {
+                        pendingRow = row
+                        proxy.scrollTo(-(h + 1), anchor: .top)
                     }
                 }
             }
@@ -130,6 +139,9 @@ private struct PatchView: View {
     }
 }
 
+/// What the rail scrolls to for a row; a string so it can't match the rows' own `ForEach` ids inside the sideways scroller.
+private func jumpID(_ row: Int) -> String { "row \(row)" }
+
 /// One hunk on its lid: an accession tag (number, ranges, counts), then its rows. Dims when another lid has focus.
 private struct Specimen<RowView: View>: View {
     let number: Int
@@ -148,12 +160,19 @@ private struct Specimen<RowView: View>: View {
         let dark = colorScheme == .dark
         VStack(alignment: .leading, spacing: 0) {
             tag(header.map { lines[$0].text } ?? "", added: added, removed: removed)
-                .id(header ?? -1_000_000 - number)   // the rail can land on the header row
+                .id(header.map(jumpID) ?? "tag \(number)")   // the rail can land on the header row
             Rectangle().fill(Theme.hairline).frame(height: 1)
-            ScrollView(wrap ? [] : .horizontal) {
-                VStack(alignment: .leading, spacing: 0) { ForEach(body, id: \.self) { row($0) } }
+            if wrap {
+                // No ScrollView here: one with no axes would collapse to 10pt in the lazy stack.
+                VStack(alignment: .leading, spacing: 0) { ForEach(body, id: \.self) { row($0).id(jumpID($0)) } }
+            } else {
+                ScrollView(.horizontal) {
+                    VStack(alignment: .leading, spacing: 0) { ForEach(body, id: \.self) { row($0) } }
+                }
+                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                // Jump targets sit outside the sideways scroller, so a jump can't move it. Unwrapped rows are one line each, so equal shares line up.
+                .background { VStack(spacing: 0) { ForEach(body, id: \.self) { Color.clear.id(jumpID($0)) } } }
             }
-            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
             Spacer().frame(height: 6)
         }
         .background(lifted ? Theme.lid : Theme.lidDimmed, in: .rect(cornerRadius: 14))
