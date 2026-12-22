@@ -83,6 +83,35 @@ Order: T0, then T1, then T2 to T5 in parallel, then T6, then T7. Each parallel t
 ### T7 Review (last)
 - Run the Ponytail review on the whole change and the Impeccable finish review on the T6 screenshots. Fix what they find. Write DESIGN.md from the built app.
 
+## Bug tickets (found recording the demo, 2026-12-21)
+
+T8 and T9 share `EditorView.swift` and T10 and T11 share `DiffView.swift`, so each pair goes to one agent. T12 stands alone. The three run in parallel.
+
+### T8 Editor loses fast typing (highest priority)
+- Owns `Views/EditorView.swift` (with T9).
+- Repro: `-fixtures`, open `Sources/Login.swift`, Edit, tap the end of line 1, send a newline and "import OSLog" in one burst. Only the newline lands; the other characters vanish and the cursor jumps to the end of the file. One key at a time works.
+- Done: burst typing keeps every character in order and the cursor stays put; the draft still survives folding and leaving Edit mode; unsaved-edit and commit-conflict handling still work.
+
+### T9 Title and Commit button disappear while typing
+- Owns `Views/EditorView.swift` (with T8).
+- Repro: in Edit with the keyboard up and the text scrolled down, the title and Commit button are gone until you scroll to the top. Seen half-open and open.
+- Done: both stay visible and tappable while the keyboard is up, at any scroll position, in all three poses.
+
+### T10 Wrap collapses diff cards
+- Owns `Views/DiffView.swift` (with T11).
+- Repro: open pose, `Sources/Login.swift`, Diff, turn on Wrap lines. Each card shrinks to its header and about one clipped line.
+- Done: with wrap on, every card shows all its rows with long lines wrapped, in all three poses; wrap off is unchanged.
+
+### T11 Change strip jump scrolls a card sideways
+- Owns `Views/DiffView.swift` (with T10).
+- Repro: open pose, Diff, wrap off, tap the top mark on the change strip. The card scrolls sideways and hides its line numbers.
+- Done: a jump moves only vertically and still lands on the right row.
+
+### T12 Tapping a folder's name opens it as a file
+- Owns `Views/FileTreeView.swift`.
+- Repro: closed pose, tap the name "Sources". It opens as a file and shows "GitHub error 404". The arrow works.
+- Done: tapping anywhere on a folder row expands or collapses it and never selects it, in all three poses; files still open.
+
 ## Not in this version
 
 - Pull request comments, approve and merge.
