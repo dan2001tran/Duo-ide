@@ -1,0 +1,64 @@
+<!doctype html><html><head><meta charset=utf-8><style>*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1200px;height:1000px;overflow:hidden}
+body{font:15px/1.35 -apple-system,'SF Pro Text',system-ui,sans-serif;display:flex;gap:40px;align-items:flex-start;justify-content:center;padding:24px 20px}
+.dev{position:relative;overflow:hidden;border-radius:38px;flex:none}
+.closed{width:466px;height:678px;margin-top:136px}.open{width:669px;height:951px}
+.cap{position:absolute;bottom:-1px;left:0;font:11px ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase}
+.ln{display:flex;white-space:pre;font:13px/21px 'SF Mono',ui-monospace,Menlo,monospace}
+.no{width:30px;text-align:right;padding-right:6px;flex:none;font-variant-numeric:tabular-nums}
+.sg{width:14px;flex:none;text-align:center}.code{overflow:hidden}
+b,i,u{font-weight:inherit;font-style:normal;text-decoration:none}
+.bar{position:absolute;right:0;top:0;bottom:0;width:56px;display:flex;flex-direction:column;align-items:center;gap:16px;padding-top:22px;font-size:12px;font-weight:600}
+.btn{width:40px;height:40px;border-radius:20px;display:grid;place-items:center;font-size:16px}
+.seg{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);display:flex;border-radius:24px;padding:4px;font-size:14px;font-weight:500}
+.seg span{padding:8px 16px;border-radius:20px}
+body{background:#08090B;color:#F2F2F0}
+.dev{background:#0F1114;box-shadow:0 0 0 1px #262a31}
+.bar{background:#15181C;border-left:1px solid #262a31}.btn{background:#22262c}
+.k{color:#C7A6F0}.s{color:#E5B567}.t{color:#8FC3E8}.no{color:#5a5f68}
+.pass{margin:18px 16px 10px;display:flex;border:1px solid #2c3038;border-radius:12px;overflow:hidden;background:#15181C}
+.pass>div{padding:10px 12px;border-right:1px dashed #3a3f48}.pass>div:last-child{border:0;margin-left:auto}
+.lbl{font:600 9px ui-monospace,monospace;letter-spacing:.18em;color:#8a8f98}.val{font:600 17px 'SF Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;margin-top:2px}
+.amber{color:#FFB020}
+.ad{background:rgba(52,199,89,.15)}.rm{background:rgba(255,59,48,.15)}.ad .sg{color:#34C759}.rm .sg{color:#FF3B30}.hk{color:#8a8f98;font-size:12px;padding:4px 10px;background:#15181C}
+.board{position:absolute;left:0;top:0;bottom:0;width:250px;background:#0B0C0F;border-right:1px solid #262a31;padding-top:20px}
+.bh{display:flex;padding:0 14px 8px;font:600 9px ui-monospace,monospace;letter-spacing:.18em;color:#8a8f98;border-bottom:1px solid #262a31}
+.r{display:flex;align-items:center;padding:10px 14px;border-bottom:1px solid #1c1f24;font:13px 'SF Mono',ui-monospace,monospace}
+.r .n{flex:1}.r .q{width:56px;text-align:right;font-variant-numeric:tabular-nums}
+.st{font:700 9px ui-monospace,monospace;letter-spacing:.12em;padding:3px 6px;border-radius:3px;margin-left:8px}
+.st.u{background:#FFB020;color:#0F1114}.st.s{background:#262a31;color:#8a8f98}
+.r.sel{background:#1a1d22;box-shadow:inset 3px 0 0 #FFB020}
+.seg{background:#22262c;border:1px solid #333}.seg .on{background:#F2F2F0;color:#0F1114}
+.main{position:absolute;left:250px;right:56px;top:0;bottom:0}
+</style></head><body>
+<div class='dev closed'><div class=main style="left:0"><div class=pass><div><div class=lbl>FILE</div><div class=val>Login.swift</div></div><div><div class=lbl>SHA</div><div class=val>a3f9c1e</div></div><div><div class=lbl>Δ</div><div class=val><span style=color:#34C759>+14</span> <span style=color:#FF3B30>−3</span></div></div><div><div class=lbl>HUNK</div><div class="val amber">1/3</div></div></div><div class="ln hk"><span class=code>@@ -11,15 +11,17 @@ struct LoginService</span></div>
+<div class="ln ct"><span class=no>11</span><span class=sg></span><span class=code>    }</span></div>
+<div class="ln ct"><span class=no>13</span><span class=sg></span><span class=code>    <b class=k>func</b> login(user: <u class=t>String</u>, password: <u class=t>String</u>) <b class=k>async</b> <b class=k>throws</b> -&gt; <u class=t>Token</u> {</span></div>
+<div class="ln ad"><span class=no>14</span><span class=sg>+</span><span class=code>        <b class=k>guard</b> !user.isEmpty, !password.isEmpty <b class=k>else</b> { <b class=k>throw</b> <u class=t>LoginError</u>.empty }</span></div>
+<div class="ln ct"><span class=no>15</span><span class=sg></span><span class=code>        <b class=k>var</b> request = <u class=t>URLRequest</u>(url: baseURL.appending(path: <i class=s>&quot;login&quot;</i>))</span></div>
+<div class="ln ct"><span class=no>16</span><span class=sg></span><span class=code>        request.httpMethod = <i class=s>&quot;POST&quot;</i></span></div>
+<div class="ln rm"><span class=no></span><span class=sg>-</span><span class=code>        <b class=k>let</b> (data, response) = <b class=k>try</b> <b class=k>await</b> session.data(for: request)</span></div>
+<div class="ln ad"><span class=no>20</span><span class=sg>+</span><span class=code>        <b class=k>let</b> (data, response) = <b class=k>try</b> <b class=k>await</b> <u class=t>Retry</u>.run(times: 3) {</span></div>
+<div class="ln ad"><span class=no>21</span><span class=sg>+</span><span class=code>            <b class=k>try</b> <b class=k>await</b> session.data(for: request)</span></div>
+<div class="ln ad"><span class=no>22</span><span class=sg>+</span><span class=code>        }</span></div>
+<div class="ln ct"><span class=no>23</span><span class=sg></span><span class=code>        <b class=k>guard</b> <b class=k>let</b> http = response as? <u class=t>HTTPURLResponse</u> <b class=k>else</b> { <b class=k>throw</b> .badResponse }</span></div>
+<div class="ln ct"><span class=no>24</span><span class=sg></span><span class=code>        <b class=k>switch</b> http.statusCode {</span></div>
+<div class="ln ct"><span class=no>25</span><span class=sg></span><span class=code>        <b class=k>case</b> 200: <b class=k>return</b> <b class=k>try</b> <u class=t>JSONDecoder</u>().decode(<u class=t>Token</u>.self, from: data)</span></div>
+<div class="ln ct"><span class=no>26</span><span class=sg></span><span class=code>        <b class=k>case</b> 401: <b class=k>throw</b> <u class=t>LoginError</u>.wrongPassword</span></div>
+<div class="ln ct"><span class=no>27</span><span class=sg></span><span class=code>        <b class=k>case</b> 429: <b class=k>throw</b> <u class=t>LoginError</u>.rateLimited</span></div></div><div class=bar><span>9:41</span><div class=btn>‹</div></div><div class=seg style="left:205px"><span>File</span><span class=on>Diff</span><span>Edit</span></div></div>
+<div class='dev open'><div class=board><div style="padding:0 14px 12px"><div class=lbl>DEPARTURES · duo-ide</div><div class=val style="font-size:15px">agent/login-retry</div><div class="lbl amber" style="margin-top:6px">3 UNREVIEWED</div></div><div class=bh><span style=flex:1>FILE</span><span>Δ LINES</span><span style="width:52px;text-align:right">STATE</span></div><div class="r"><span class=n>Retry.swift</span><span class=q>+48</span><span class="st u">NEW</span></div><div class="r"><span class=n>LoginTests.swift</span><span class=q>+22</span><span class="st u">NEW</span></div><div class="r sel"><span class=n>Login.swift</span><span class=q>+17</span><span class="st u">OPEN</span></div><div class="r"><span class=n>Token.swift</span><span class=q>+3</span><span class="st u">NEW</span></div><div class="r"><span class=n>README.md</span><span class=q>—</span><span class="st s">SEEN</span></div></div><div class=main><div class=pass><div><div class=lbl>FILE</div><div class=val>Login.swift</div></div><div><div class=lbl>SHA</div><div class=val>a3f9c1e</div></div><div><div class=lbl>Δ</div><div class=val><span style=color:#34C759>+14</span> <span style=color:#FF3B30>−3</span></div></div><div><div class=lbl>HUNK</div><div class="val amber">1/3</div></div></div><div class="ln hk"><span class=code>@@ -11,15 +11,17 @@ struct LoginService</span></div>
+<div class="ln ct"><span class=no>11</span><span class=no>11</span><span class=sg></span><span class=code>    }</span></div>
+<div class="ln ct"><span class=no>13</span><span class=no>13</span><span class=sg></span><span class=code>    <b class=k>func</b> login(user: <u class=t>String</u>, password: <u class=t>String</u>) <b class=k>async</b> <b class=k>throws</b> -&gt; <u class=t>Token</u> {</span></div>
+<div class="ln ad"><span class=no></span><span class=no>14</span><span class=sg>+</span><span class=code>        <b class=k>guard</b> !user.isEmpty, !password.isEmpty <b class=k>else</b> { <b class=k>throw</b> <u class=t>LoginError</u>.empty }</span></div>
+<div class="ln ct"><span class=no>14</span><span class=no>15</span><span class=sg></span><span class=code>        <b class=k>var</b> request = <u class=t>URLRequest</u>(url: baseURL.appending(path: <i class=s>&quot;login&quot;</i>))</span></div>
+<div class="ln ct"><span class=no>15</span><span class=no>16</span><span class=sg></span><span class=code>        request.httpMethod = <i class=s>&quot;POST&quot;</i></span></div>
+<div class="ln rm"><span class=no>19</span><span class=no></span><span class=sg>-</span><span class=code>        <b class=k>let</b> (data, response) = <b class=k>try</b> <b class=k>await</b> session.data(for: request)</span></div>
+<div class="ln ad"><span class=no></span><span class=no>20</span><span class=sg>+</span><span class=code>        <b class=k>let</b> (data, response) = <b class=k>try</b> <b class=k>await</b> <u class=t>Retry</u>.run(times: 3) {</span></div>
+<div class="ln ad"><span class=no></span><span class=no>21</span><span class=sg>+</span><span class=code>            <b class=k>try</b> <b class=k>await</b> session.data(for: request)</span></div>
+<div class="ln ad"><span class=no></span><span class=no>22</span><span class=sg>+</span><span class=code>        }</span></div>
+<div class="ln ct"><span class=no>20</span><span class=no>23</span><span class=sg></span><span class=code>        <b class=k>guard</b> <b class=k>let</b> http = response as? <u class=t>HTTPURLResponse</u> <b class=k>else</b> { <b class=k>throw</b> .badResponse }</span></div>
+<div class="ln ct"><span class=no>21</span><span class=no>24</span><span class=sg></span><span class=code>        <b class=k>switch</b> http.statusCode {</span></div>
+<div class="ln ct"><span class=no>22</span><span class=no>25</span><span class=sg></span><span class=code>        <b class=k>case</b> 200: <b class=k>return</b> <b class=k>try</b> <u class=t>JSONDecoder</u>().decode(<u class=t>Token</u>.self, from: data)</span></div>
+<div class="ln ct"><span class=no>23</span><span class=no>26</span><span class=sg></span><span class=code>        <b class=k>case</b> 401: <b class=k>throw</b> <u class=t>LoginError</u>.wrongPassword</span></div>
+<div class="ln ct"><span class=no>24</span><span class=no>27</span><span class=sg></span><span class=code>        <b class=k>case</b> 429: <b class=k>throw</b> <u class=t>LoginError</u>.rateLimited</span></div></div><div class=bar><span>9:41</span><div class=btn>⇥</div><div class=btn>✓</div></div><div class=seg style="left:410px"><span>File</span><span class=on>Diff</span><span>Edit</span></div></div>
+</body></html>

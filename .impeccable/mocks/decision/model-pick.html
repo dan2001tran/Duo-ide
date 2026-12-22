@@ -1,0 +1,63 @@
+<!doctype html><html><head><meta charset=utf-8><style>*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1200px;height:1000px;overflow:hidden}
+body{font:15px/1.35 -apple-system,'SF Pro Text',system-ui,sans-serif;display:flex;gap:40px;align-items:flex-start;justify-content:center;padding:24px 20px}
+.dev{position:relative;overflow:hidden;border-radius:38px;flex:none}
+.closed{width:466px;height:678px;margin-top:136px}.open{width:669px;height:951px}
+.cap{position:absolute;bottom:-1px;left:0;font:11px ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase}
+.ln{display:flex;white-space:pre;font:13px/21px 'SF Mono',ui-monospace,Menlo,monospace}
+.no{width:30px;text-align:right;padding-right:6px;flex:none;font-variant-numeric:tabular-nums}
+.sg{width:14px;flex:none;text-align:center}.code{overflow:hidden}
+b,i,u{font-weight:inherit;font-style:normal;text-decoration:none}
+.bar{position:absolute;right:0;top:0;bottom:0;width:56px;display:flex;flex-direction:column;align-items:center;gap:16px;padding-top:22px;font-size:12px;font-weight:600}
+.btn{width:40px;height:40px;border-radius:20px;display:grid;place-items:center;font-size:16px}
+.seg{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);display:flex;border-radius:24px;padding:4px;font-size:14px;font-weight:500}
+.seg span{padding:8px 16px;border-radius:20px}
+body{background:#E4E1D8;color:#1F2A36}
+.dev{background-color:#F3F1EA;background-image:linear-gradient(rgba(47,111,181,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(47,111,181,.07) 1px,transparent 1px);background-size:21px 21px;box-shadow:0 0 0 1px rgba(31,42,54,.12),0 24px 60px rgba(31,42,54,.18)}
+.bar{background:rgba(255,255,255,.5);backdrop-filter:blur(12px);border-left:1px solid rgba(31,42,54,.1)}
+.btn{background:rgba(255,255,255,.8);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.k{color:#8E3EA8}.s{color:#8A5300}.t{color:#2F6FB5}.no{color:rgba(31,42,54,.35)}
+.hd{padding:22px 24px 12px;border-bottom:1px solid rgba(47,111,181,.25)}
+.eyebrow{font:600 11px ui-monospace,monospace;letter-spacing:.18em;color:#2F6FB5;text-transform:uppercase}
+h1{font:600 22px/1.2 -apple-system,system-ui;margin-top:4px}.meta{font:12px ui-monospace,monospace;color:rgba(31,42,54,.55);margin-top:2px}
+.sheet{position:relative;margin:8px 10px 8px 26px;background:rgba(255,255,255,.62);backdrop-filter:blur(3px);border:1px solid rgba(47,111,181,.35);border-radius:4px 4px 4px 4px;box-shadow:-6px 8px 24px rgba(31,42,54,.12);transform:rotate(-.4deg)}
+.sheet:after{content:'';position:absolute;right:-1px;bottom:-1px;width:34px;height:34px;background:linear-gradient(135deg,rgba(255,255,255,.95) 50%,#C9D8EA 50%);box-shadow:-2px -2px 4px rgba(31,42,54,.15)}
+.stamp{position:absolute;top:-11px;left:14px;background:#2F6FB5;color:#fff;font:600 10px ui-monospace,monospace;letter-spacing:.14em;padding:3px 8px;border-radius:2px}
+.ad{background:rgba(52,199,89,.15)}.rm{background:rgba(255,59,48,.12)}.rm .code{text-decoration:line-through;text-decoration-color:rgba(255,59,48,.6)}.ad .sg{color:#1E8E3E}.rm .sg{color:#D12B21}
+.hk{display:none}.base{padding:4px 10px 4px 26px}
+.seg{background:rgba(255,255,255,.7);backdrop-filter:blur(16px);box-shadow:0 2px 10px rgba(31,42,54,.15)}.seg .on{background:#2F6FB5;color:#fff}
+.side{position:absolute;left:0;top:0;bottom:0;width:230px;background:rgba(243,241,234,.85);border-right:1px solid rgba(47,111,181,.25);padding-top:22px}
+.f{display:flex;align-items:center;gap:8px;padding:9px 18px;font-size:14px;border-bottom:1px dashed rgba(47,111,181,.18)}
+.f .d{display:block;font:11px ui-monospace,monospace;color:rgba(31,42,54,.45)}.f .c{margin-left:auto;font:12px ui-monospace,monospace}
+.f.sel{background:rgba(47,111,181,.1)}
+.main{position:absolute;left:230px;right:56px;top:0;bottom:0}
+</style></head><body>
+<div class='dev closed'><div class=main style="left:0"><div class=hd><div class=eyebrow>Sheet 1/3 · overlay on</div><h1>Login.swift</h1><div class=meta>+14 −3 · drag the corner to lift</div></div><div class=base><div class="ln ct"><span class=no>11</span><span class=sg></span><span class=code>    }</span></div>
+<div class="ln ct"><span class=no>13</span><span class=sg></span><span class=code>    <b class=k>func</b> login(user: <u class=t>String</u>, password: <u class=t>String</u>) <b class=k>async</b> <b class=k>throws</b> -&gt; <u class=t>Token</u> {</span></div></div><div class=sheet><span class=stamp>OVERLAY · AGENT · a3f9c1e</span><div style="padding-top:10px"><div class="ln ad"><span class=no>14</span><span class=sg>+</span><span class=code>        <b class=k>guard</b> !user.isEmpty, !password.isEmpty <b class=k>else</b> { <b class=k>throw</b> <u class=t>LoginError</u>.empty }</span></div>
+<div class="ln ct"><span class=no>15</span><span class=sg></span><span class=code>        <b class=k>var</b> request = <u class=t>URLRequest</u>(url: baseURL.appending(path: <i class=s>&quot;login&quot;</i>))</span></div>
+<div class="ln ct"><span class=no>16</span><span class=sg></span><span class=code>        request.httpMethod = <i class=s>&quot;POST&quot;</i></span></div>
+<div class="ln rm"><span class=no></span><span class=sg>-</span><span class=code>        <b class=k>let</b> (data, response) = <b class=k>try</b> <b class=k>await</b> session.data(for: request)</span></div>
+<div class="ln ad"><span class=no>20</span><span class=sg>+</span><span class=code>        <b class=k>let</b> (data, response) = <b class=k>try</b> <b class=k>await</b> <u class=t>Retry</u>.run(times: 3) {</span></div>
+<div class="ln ad"><span class=no>21</span><span class=sg>+</span><span class=code>            <b class=k>try</b> <b class=k>await</b> session.data(for: request)</span></div>
+<div class="ln ad"><span class=no>22</span><span class=sg>+</span><span class=code>        }</span></div></div></div><div class=base><div class="ln ct"><span class=no>23</span><span class=sg></span><span class=code>        <b class=k>guard</b> <b class=k>let</b> http = response as? <u class=t>HTTPURLResponse</u> <b class=k>else</b> { <b class=k>throw</b> .badResponse }</span></div>
+<div class="ln ct"><span class=no>24</span><span class=sg></span><span class=code>        <b class=k>switch</b> http.statusCode {</span></div>
+<div class="ln ct"><span class=no>25</span><span class=sg></span><span class=code>        <b class=k>case</b> 200: <b class=k>return</b> <b class=k>try</b> <u class=t>JSONDecoder</u>().decode(<u class=t>Token</u>.self, from: data)</span></div>
+<div class="ln ct"><span class=no>26</span><span class=sg></span><span class=code>        <b class=k>case</b> 401: <b class=k>throw</b> <u class=t>LoginError</u>.wrongPassword</span></div>
+<div class="ln ct"><span class=no>27</span><span class=sg></span><span class=code>        <b class=k>case</b> 429: <b class=k>throw</b> <u class=t>LoginError</u>.rateLimited</span></div></div></div><div class=bar><span>9:41</span><div class=btn>‹</div></div><div class=seg style="left:205px"><span>File</span><span class=on>Diff</span><span>Edit</span></div></div>
+<div class='dev open'><div class=side><div style="padding:0 18px 12px"><div class=eyebrow>duo-ide</div><h1 style="font-size:18px">agent/login-retry</h1></div><div class="f sel"><span>Login.swift<span class=d>Sources/Auth</span></span><span class=c><span style=color:#1E8E3E>+14</span> <span style=color:#D12B21>−3</span></span></div>
+<div class="f"><span>Token.swift<span class=d>Sources/Auth</span></span><span class=c><span style=color:#1E8E3E>+2</span> <span style=color:#D12B21>−1</span></span></div>
+<div class="f"><span>Retry.swift<span class=d>Sources/Net</span></span><span class=c><span style=color:#1E8E3E>+48</span> </span></div>
+<div class="f"><span>LoginTests.swift<span class=d>Tests</span></span><span class=c><span style=color:#1E8E3E>+22</span> </span></div>
+<div class="f"><span>README.md<span class=d>/</span></span><span class=c></span></div></div><div class=main><div class=hd><div class=eyebrow>Sheet 1/3 · overlay on</div><h1>Login.swift</h1><div class=meta>Sources/Auth · +14 −3</div></div><div class=base><div class="ln ct"><span class=no>11</span><span class=no>11</span><span class=sg></span><span class=code>    }</span></div>
+<div class="ln ct"><span class=no>13</span><span class=no>13</span><span class=sg></span><span class=code>    <b class=k>func</b> login(user: <u class=t>String</u>, password: <u class=t>String</u>) <b class=k>async</b> <b class=k>throws</b> -&gt; <u class=t>Token</u> {</span></div></div><div class=sheet><span class=stamp>OVERLAY · AGENT · a3f9c1e</span><div style="padding-top:10px"><div class="ln ad"><span class=no></span><span class=no>14</span><span class=sg>+</span><span class=code>        <b class=k>guard</b> !user.isEmpty, !password.isEmpty <b class=k>else</b> { <b class=k>throw</b> <u class=t>LoginError</u>.empty }</span></div>
+<div class="ln ct"><span class=no>14</span><span class=no>15</span><span class=sg></span><span class=code>        <b class=k>var</b> request = <u class=t>URLRequest</u>(url: baseURL.appending(path: <i class=s>&quot;login&quot;</i>))</span></div>
+<div class="ln ct"><span class=no>15</span><span class=no>16</span><span class=sg></span><span class=code>        request.httpMethod = <i class=s>&quot;POST&quot;</i></span></div>
+<div class="ln rm"><span class=no>19</span><span class=no></span><span class=sg>-</span><span class=code>        <b class=k>let</b> (data, response) = <b class=k>try</b> <b class=k>await</b> session.data(for: request)</span></div>
+<div class="ln ad"><span class=no></span><span class=no>20</span><span class=sg>+</span><span class=code>        <b class=k>let</b> (data, response) = <b class=k>try</b> <b class=k>await</b> <u class=t>Retry</u>.run(times: 3) {</span></div>
+<div class="ln ad"><span class=no></span><span class=no>21</span><span class=sg>+</span><span class=code>            <b class=k>try</b> <b class=k>await</b> session.data(for: request)</span></div>
+<div class="ln ad"><span class=no></span><span class=no>22</span><span class=sg>+</span><span class=code>        }</span></div></div></div><div class=base><div class="ln ct"><span class=no>20</span><span class=no>23</span><span class=sg></span><span class=code>        <b class=k>guard</b> <b class=k>let</b> http = response as? <u class=t>HTTPURLResponse</u> <b class=k>else</b> { <b class=k>throw</b> .badResponse }</span></div>
+<div class="ln ct"><span class=no>21</span><span class=no>24</span><span class=sg></span><span class=code>        <b class=k>switch</b> http.statusCode {</span></div>
+<div class="ln ct"><span class=no>22</span><span class=no>25</span><span class=sg></span><span class=code>        <b class=k>case</b> 200: <b class=k>return</b> <b class=k>try</b> <u class=t>JSONDecoder</u>().decode(<u class=t>Token</u>.self, from: data)</span></div>
+<div class="ln ct"><span class=no>23</span><span class=no>26</span><span class=sg></span><span class=code>        <b class=k>case</b> 401: <b class=k>throw</b> <u class=t>LoginError</u>.wrongPassword</span></div>
+<div class="ln ct"><span class=no>24</span><span class=no>27</span><span class=sg></span><span class=code>        <b class=k>case</b> 429: <b class=k>throw</b> <u class=t>LoginError</u>.rateLimited</span></div></div></div><div class=bar><span>9:41</span><div class=btn>⇥</div><div class=btn>✓</div></div><div class=seg style="left:400px"><span>File</span><span class=on>Diff</span><span>Edit</span></div></div>
+</body></html>

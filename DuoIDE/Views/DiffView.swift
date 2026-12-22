@@ -16,7 +16,7 @@ struct DiffView: View {
                     .padding()
             }
             if let patch = file.patch, !patch.isEmpty {
-                PatchView(lines: PatchParser.parse(patch), wrap: wrap)
+                PatchView(lines: PatchParser.parse(patch), wrap: wrap, language: file.filename)
                     .id("\(file.filename)|\(typeSize)|\(wrap)")   // fresh row widths when any of these change
                     .toolbar { Toggle("Wrap lines", systemImage: "text.word.spacing", isOn: $wrap) }
             } else if file.status == "renamed" && file.additions + file.deletions == 0 {
@@ -27,48 +27,186 @@ struct DiffView: View {
                                        description: Text("The file is binary, or its diff is too large for GitHub to send."))
             }
         }
-        .background(Color(.systemBackground))
+        .background(Theme.felt)
     }
 }
 
 private struct PatchView: View {
     let lines: [DiffLine]
     let wrap: Bool
-    // A horizontal scroll view proposes no width, so rows can't fill it; pin every row to the
-    // viewport or the widest row measured so far, so the green and red bands line up.
+    let language: String
+    // Each lid scrolls its own rows sideways and keeps its four edges; rows are pinned to the lid's
+    // width or the widest row in it, so the green and red bands line up.
     @State private var viewport: CGFloat = 0
-    @State private var widest: CGFloat = 0
+    @State private var widest: [Int: CGFloat] = [:]
+    /// Each lid's vertical span in the scroll view's visible space; the lid under the middle of the screen has focus and the others dim.
+    /// Lid ids are negative so they never clash with row ids.
+    @State private var lidSpans: [Int: ClosedRange<CGFloat>] = [:]
+    @State private var viewportHeight: CGFloat = 0
+    /// Syntax-coloured code per row, filled in once highlighting finishes; plain text until then.
+    @State private var coloured: [Int: AttributedString] = [:]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
+    private let inset: CGFloat = 12
 
     var body: some View {
         let changed = PatchParser.changedRows(lines)
+        let hunks = Self.hunks(lines)
         // Pad numbers to the widest so the monospaced gutter lines up at every Dynamic Type size.
         let digits = String(lines.map { max($0.oldLine ?? 0, $0.newLine ?? 0) }.max() ?? 0).count
+        // The lid under the middle of the screen, or the nearest one when the middle falls in a gap.
+        let mid = viewportHeight / 2
+        let focused = lidSpans.min { distance($0.value, mid) < distance($1.value, mid) }?.key
+        let lidWidth = max(viewport - 2 * inset, 0)
         ScrollViewReader { proxy in
             HStack(spacing: 0) {
-                ScrollView(wrap ? .vertical : [.vertical, .horizontal]) {
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        ForEach(lines.indices, id: \.self) { i in
-                            Row(line: lines[i], digits: digits, wrap: wrap)
-                                .padding(.horizontal)
-                                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { widest = max(widest, $0) }
-                                .frame(minWidth: wrap ? nil : max(viewport, widest), maxWidth: wrap ? .infinity : nil, alignment: .leading)
-                                .background(Row.background(lines[i].kind))
-                                .id(i)
+                ScrollView(.vertical) {
+                    LazyVStack(alignment: .leading, spacing: 14) {
+                        ForEach(hunks.indices.map { -($0 + 1) }, id: \.self) { id in
+                            let h = -id - 1
+                            Specimen(number: h + 1, lines: lines, range: hunks[h], wrap: wrap,
+                                     lifted: focused == nil || focused == id || hunks.count == 1) { i in
+                                Row(line: lines[i], code: coloured[i], digits: digits, wrap: wrap)
+                                    .padding(.horizontal, inset)
+                                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { widest[id] = max(widest[id] ?? 0, $0) }
+                                    .frame(minWidth: wrap ? nil : max(lidWidth, widest[id] ?? 0), maxWidth: wrap ? .infinity : nil, alignment: .leading)
+                                    .background(Row.background(lines[i].kind))
+                                    .id(i)
+                            }
+                            .frame(width: lidWidth > 0 ? lidWidth : nil)
+                            .contentShape(.rect)
+                            // Tapping a lid brings it to the middle, which is what gives it focus: one source of truth.
+                            .onTapGesture { withAnimation(reduceMotion ? nil : .smooth) { proxy.scrollTo(id, anchor: .center) } }
+                            .accessibilityAction(named: "Focus") { proxy.scrollTo(id, anchor: .center) }
+                            .onGeometryChange(for: ClosedRange<CGFloat>.self) {
+                                let f = $0.frame(in: .scrollView)
+                                return f.minY...max(f.minY, f.maxY)
+                            } action: { lidSpans[id] = $0 }
+                            .onDisappear { lidSpans[id] = nil }
                         }
                     }
+                    .padding(inset)
+                    .padding(.bottom, viewportHeight / 2)   // room for the last lid to reach the middle and take focus
                 }
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { viewport = $0 }
+                .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: focused)
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { viewport = $0.width; viewportHeight = $0.height }
                 ChangeRail(lineCount: lines.count, added: changed.added, removed: changed.removed) { row in
-                    proxy.scrollTo(row, anchor: .center)
+                    // Lids are the lazy children, so bring the row's lid in first, then centre the row itself.
+                    guard let h = hunks.firstIndex(where: { $0.contains(row) }) else { return }
+                    proxy.scrollTo(-(h + 1), anchor: .top)
+                    Task { @MainActor in
+                        await Task.yield()
+                        proxy.scrollTo(row, anchor: .center)
+                    }
                 }
             }
         }
         .font(.callout.monospaced())   // same size as the File view, so switching modes doesn't jump
+        .background(Theme.felt)
+        .task(id: colorScheme) { await highlight() }
+    }
+
+    /// Colours the patch's code as one text so tokens that span lines stay right, then hands each row its line.
+    private func highlight() async {
+        let rows = lines.indices.filter { lines[$0].kind != .hunk }
+        let text = rows.map { lines[$0].text }.joined(separator: "\n")
+        guard text.utf8.count <= highlightLimit,
+              let code = try? await highlighter.attributedText(text, language: highlightAlias(for: language),
+                                                               colors: codeColors(dark: colorScheme == .dark)) else { return }
+        let split = await Task.detached { splitLines(code) }.value
+        guard !Task.isCancelled, split.count == rows.count else { return }
+        coloured = Dictionary(uniqueKeysWithValues: zip(rows, split))
+    }
+
+    private func distance(_ span: ClosedRange<CGFloat>, _ y: CGFloat) -> CGFloat {
+        span.contains(y) ? 0 : min(abs(span.lowerBound - y), abs(span.upperBound - y))
+    }
+
+    /// Row ranges per hunk; each starts at its "@@" header (rows before the first header form their own hunk).
+    static func hunks(_ lines: [DiffLine]) -> [Range<Int>] {
+        var starts = lines.indices.filter { lines[$0].kind == .hunk }
+        if starts.first != 0 { starts.insert(0, at: 0) }
+        return starts.indices.map { starts[$0]..<(starts.indices.contains($0 + 1) ? starts[$0 + 1] : lines.count) }
+    }
+}
+
+/// One hunk on its lid: an accession tag (number, ranges, counts), then its rows. Dims when another lid has focus.
+private struct Specimen<RowView: View>: View {
+    let number: Int
+    let lines: [DiffLine]
+    let range: Range<Int>
+    let wrap: Bool
+    let lifted: Bool
+    @ViewBuilder let row: (Int) -> RowView
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        let header = lines[range.lowerBound].kind == .hunk ? range.lowerBound : nil
+        let body = header.map { ($0 + 1)..<range.upperBound } ?? range
+        let added = body.filter { lines[$0].kind == .added }.count
+        let removed = body.filter { lines[$0].kind == .removed }.count
+        let dark = colorScheme == .dark
+        VStack(alignment: .leading, spacing: 0) {
+            tag(header.map { lines[$0].text } ?? "", added: added, removed: removed)
+                .id(header ?? -1_000_000 - number)   // the rail can land on the header row
+            Rectangle().fill(Theme.hairline).frame(height: 1)
+            ScrollView(wrap ? [] : .horizontal) {
+                VStack(alignment: .leading, spacing: 0) { ForEach(body, id: \.self) { row($0) } }
+            }
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            Spacer().frame(height: 6)
+        }
+        .background(lifted ? Theme.lid : Theme.lidDimmed, in: .rect(cornerRadius: 14))
+        .overlay {
+            // The glass top: a bright edge that fades down the lid, over the hairline. Only the focused lid catches it.
+            RoundedRectangle(cornerRadius: 14)
+                .strokeBorder(LinearGradient(colors: [Theme.glint.opacity(lifted ? 1 : 0), .clear], startPoint: .top, endPoint: .center))
+        }
+        .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.hairline) }
+        .clipShape(.rect(cornerRadius: 14))
+        // Dark felt swallows a light shadow, so dark mode casts a deeper, wider one.
+        .shadow(color: .black.opacity(lifted ? (dark ? 0.6 : 0.22) : 0), radius: dark ? 24 : 14, y: dark ? 12 : 8)
+        .opacity(lifted ? 1 : 0.55)
+    }
+
+    private func tag(_ header: String, added: Int, removed: Int) -> some View {
+        // "@@ -11,15 +11,17 @@ struct LoginService" → ranges "−11,15 +11,17" and context "struct LoginService"
+        let parts = header.components(separatedBy: "@@").map { $0.trimmingCharacters(in: .whitespaces) }
+        let ranges = parts.count > 1 ? parts[1].replacingOccurrences(of: "-", with: "−") : ""
+        let context = parts.count > 2 ? parts[2] : ""
+        let badge = HStack(spacing: 10) {
+            Text("Nº \(number)")
+                .font(.caption.monospacedDigit().weight(.bold))
+                .foregroundStyle(Theme.onBrass)
+                .padding(.horizontal, 7).padding(.vertical, 2)
+                .background(Theme.brass, in: .rect(cornerRadius: 4))
+            // Counts sit right after the number, the part of the tag that matters most.
+            if added > 0 { Text("+\(added)").foregroundStyle(Theme.addedInk) }
+            if removed > 0 { Text("−\(removed)").foregroundStyle(Theme.removedInk) }
+        }
+        .fixedSize()
+        let where_ = HStack(spacing: 10) {
+            Text(ranges).foregroundStyle(.secondary).fixedSize()
+            if !context.isEmpty { Text(context).lineLimit(1) }
+        }
+        // One line when it fits; at large text sizes the ranges drop under the number instead of squeezing it.
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) { badge; where_; Spacer(minLength: 0) }
+            VStack(alignment: .leading, spacing: 4) { badge; where_ }
+        }
+        .font(.footnote.monospaced())
+        .padding(.horizontal, 12).padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.tag)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Change \(number), \(context), \(added) added, \(removed) removed")
+        .accessibilityAddTraits(.isHeader)
     }
 }
 
 private struct Row: View {
     let line: DiffLine
+    var code: AttributedString?
     let digits: Int
     let wrap: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -88,7 +226,8 @@ private struct Row: View {
                 }
                 .foregroundStyle(.secondary)
                 .fixedSize()
-                Text(marker + line.text)
+                Text(marker).foregroundStyle(.secondary)
+                Text(code ?? AttributedString(line.text))
                 if line.noNewlineAtEnd {
                     Image(systemName: "return").foregroundStyle(.secondary)
                         .accessibilityLabel("No newline at end of file")
@@ -115,9 +254,9 @@ private struct Row: View {
 
     static func background(_ kind: DiffLine.Kind) -> Color {
         switch kind {
-        case .added: .green.opacity(0.18)
-        case .removed: .red.opacity(0.18)
-        case .hunk: Color(.secondarySystemBackground)
+        case .added: .green.opacity(0.16)
+        case .removed: .red.opacity(0.16)
+        case .hunk: Theme.tag
         case .context: .clear
         }
     }

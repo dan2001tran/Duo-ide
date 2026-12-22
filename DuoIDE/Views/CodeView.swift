@@ -67,7 +67,7 @@ struct CodeView: View {
                 .textSelection(.enabled)
                 .padding()
             }
-            .background(Color(.systemBackground))
+            .background(Theme.felt)
             if let rows {
                 ChangeRail(lineCount: lines.count, added: rows.added, removed: rows.removed) { proxy.scrollTo($0, anchor: .center) }
             }

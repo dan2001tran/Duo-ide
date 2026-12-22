@@ -4,100 +4,470 @@
   "title": "Design System: Duo IDE",
   "extensions": {
     "colorMeta": {
-      "tint": { "role": "primary", "displayName": "System Tint", "canonical": "Color.accentColor (systemBlue; dark #0A84FF)", "tonalRamp": ["#00224D", "#003A80", "#0052B3", "#007AFF", "#3395FF", "#66B0FF", "#99CAFF", "#CCE4FF"] },
-      "added": { "role": "secondary", "displayName": "Added Green", "canonical": "Color.green (systemGreen; dark #30D158)", "tonalRamp": ["#0B2E14", "#124D21", "#1B7232", "#34C759", "#5DD37B", "#85DE9C", "#AEE9BD", "#D6F4DE"] },
-      "removed": { "role": "secondary", "displayName": "Removed Red", "canonical": "Color.red (systemRed; dark #FF453A)", "tonalRamp": ["#4D0E0A", "#801812", "#B3221A", "#FF3B30", "#FF6259", "#FF8A83", "#FFB1AC", "#FFD8D6"] },
-      "code-background": { "role": "neutral", "displayName": "Code Background", "canonical": "UIColor.systemBackground (dark #000000)" },
-      "hunk-background": { "role": "neutral", "displayName": "Hunk Band", "canonical": "UIColor.secondarySystemBackground (dark #1C1C1E)" },
-      "rail-track": { "role": "neutral", "displayName": "Rail Track", "canonical": "HierarchicalShapeStyle.quaternary" },
-      "secondary-label": { "role": "neutral", "displayName": "Secondary Label", "canonical": "HierarchicalShapeStyle.secondary" },
-      "string-light": { "role": "tertiary", "displayName": "String Brown (light)", "canonical": "#8A5300, highlight CSS override" },
-      "string-dark": { "role": "tertiary", "displayName": "String Amber (dark)", "canonical": "#E5B567, highlight CSS override" },
-      "comment-light": { "role": "tertiary", "displayName": "Comment Slate (light)", "canonical": "#5D6C79, highlight CSS override" }
+      "brass-light": {
+        "role": "primary",
+        "displayName": "Brass (light)",
+        "canonical": "Theme.brass light; app tint, Nº badge, touched mark",
+        "tonalRamp": [
+          "#2E220B",
+          "#4F3B12",
+          "#6B4F14",
+          "#8C6A24",
+          "#AA8640",
+          "#C9A55A",
+          "#DCC28A",
+          "#EFE0BD"
+        ]
+      },
+      "brass-dark": {
+        "role": "primary",
+        "displayName": "Brass (dark)",
+        "canonical": "Theme.brass dark",
+        "tonalRamp": [
+          "#2E220B",
+          "#4F3B12",
+          "#6B4F14",
+          "#8C6A24",
+          "#AA8640",
+          "#C9A55A",
+          "#DCC28A",
+          "#EFE0BD"
+        ]
+      },
+      "brass-text-light": {
+        "role": "primary",
+        "displayName": "Brass Text",
+        "canonical": "Theme.brassText light; dark reuses #C9A55A"
+      },
+      "on-brass-light": {
+        "role": "primary",
+        "displayName": "On Brass (light)",
+        "canonical": "Theme.onBrass light"
+      },
+      "on-brass-dark": {
+        "role": "primary",
+        "displayName": "On Brass (dark)",
+        "canonical": "Theme.onBrass dark"
+      },
+      "added": {
+        "role": "secondary",
+        "displayName": "Added Green",
+        "canonical": "Color.green (systemGreen; dark #30D158); bands at 0.16, rail",
+        "tonalRamp": [
+          "#0B2E14",
+          "#124D21",
+          "#1B7232",
+          "#34C759",
+          "#5DD37B",
+          "#85DE9C",
+          "#AEE9BD",
+          "#D6F4DE"
+        ]
+      },
+      "removed": {
+        "role": "secondary",
+        "displayName": "Removed Red",
+        "canonical": "Color.red (systemRed; dark #FF453A); bands at 0.16, rail",
+        "tonalRamp": [
+          "#4D0E0A",
+          "#801812",
+          "#B3221A",
+          "#FF3B30",
+          "#FF6259",
+          "#FF8A83",
+          "#FFB1AC",
+          "#FFD8D6"
+        ]
+      },
+      "added-ink-light": {
+        "role": "secondary",
+        "displayName": "Added Ink (light)",
+        "canonical": "Theme.addedInk light; passes 4.5:1 on linen"
+      },
+      "added-ink-dark": {
+        "role": "secondary",
+        "displayName": "Added Ink (dark)",
+        "canonical": "Theme.addedInk dark"
+      },
+      "removed-ink-light": {
+        "role": "secondary",
+        "displayName": "Removed Ink (light)",
+        "canonical": "Theme.removedInk light; passes 4.5:1 on linen"
+      },
+      "removed-ink-dark": {
+        "role": "secondary",
+        "displayName": "Removed Ink (dark)",
+        "canonical": "Theme.removedInk dark"
+      },
+      "felt-deep-light": {
+        "role": "neutral",
+        "displayName": "Deep Linen",
+        "canonical": "Theme.feltDeep light; Increase Contrast #D8CFBC",
+        "tonalRamp": [
+          "#D8CFBC",
+          "#E4DDCE",
+          "#E6DECE",
+          "#EEE8DC",
+          "#F2EDE2",
+          "#F5F1E8",
+          "#FAF7F0",
+          "#FFFFFF"
+        ]
+      },
+      "felt-deep-dark": {
+        "role": "neutral",
+        "displayName": "Deep Ink-Blue Felt",
+        "canonical": "Theme.feltDeep dark; Increase Contrast #090C17",
+        "tonalRamp": [
+          "#090C17",
+          "#0F1424",
+          "#141B2E",
+          "#1A2238",
+          "#1E2740",
+          "#252F4C",
+          "#2C3858",
+          "#384670"
+        ]
+      },
+      "felt-light": {
+        "role": "neutral",
+        "displayName": "Linen Felt",
+        "canonical": "Theme.felt light; Increase Contrast #E6DECE",
+        "tonalRamp": [
+          "#D8CFBC",
+          "#E4DDCE",
+          "#E6DECE",
+          "#EEE8DC",
+          "#F2EDE2",
+          "#F5F1E8",
+          "#FAF7F0",
+          "#FFFFFF"
+        ]
+      },
+      "felt-dark": {
+        "role": "neutral",
+        "displayName": "Ink-Blue Felt",
+        "canonical": "Theme.felt dark; Increase Contrast #0E1322",
+        "tonalRamp": [
+          "#090C17",
+          "#0F1424",
+          "#141B2E",
+          "#1A2238",
+          "#1E2740",
+          "#252F4C",
+          "#2C3858",
+          "#384670"
+        ]
+      },
+      "lid-light": {
+        "role": "neutral",
+        "displayName": "Bone Lid",
+        "canonical": "Theme.lid light; Increase Contrast #FFFFFF",
+        "tonalRamp": [
+          "#D8CFBC",
+          "#E4DDCE",
+          "#E6DECE",
+          "#EEE8DC",
+          "#F2EDE2",
+          "#F5F1E8",
+          "#FAF7F0",
+          "#FFFFFF"
+        ]
+      },
+      "lid-dark": {
+        "role": "neutral",
+        "displayName": "Night Lid",
+        "canonical": "Theme.lid dark; Increase Contrast #2C3858",
+        "tonalRamp": [
+          "#090C17",
+          "#0F1424",
+          "#141B2E",
+          "#1A2238",
+          "#1E2740",
+          "#252F4C",
+          "#2C3858",
+          "#384670"
+        ]
+      },
+      "lid-dimmed-light": {
+        "role": "neutral",
+        "displayName": "Dimmed Lid (light)",
+        "canonical": "Theme.lidDimmed light; no contrast variant"
+      },
+      "lid-dimmed-dark": {
+        "role": "neutral",
+        "displayName": "Dimmed Lid (dark)",
+        "canonical": "Theme.lidDimmed dark; no contrast variant"
+      },
+      "tag-light": {
+        "role": "neutral",
+        "displayName": "Tag Band (light)",
+        "canonical": "Theme.tag light; Increase Contrast #E6DCC8"
+      },
+      "tag-dark": {
+        "role": "neutral",
+        "displayName": "Tag Band (dark)",
+        "canonical": "Theme.tag dark; Increase Contrast #384670"
+      },
+      "hairline-light": {
+        "role": "neutral",
+        "displayName": "Ink Hairline",
+        "canonical": "Theme.hairline #1B2233 at 0.14; ×2.2 alpha under Increase Contrast"
+      },
+      "hairline-dark": {
+        "role": "neutral",
+        "displayName": "Bone Hairline",
+        "canonical": "Theme.hairline #E9E4D8 at 0.16; ×2.2 alpha under Increase Contrast"
+      },
+      "glint-light": {
+        "role": "neutral",
+        "displayName": "Glint (light)",
+        "canonical": "Theme.glint #FFFFFF at 0.9; ×2.2 alpha capped at 1"
+      },
+      "glint-dark": {
+        "role": "neutral",
+        "displayName": "Glint (dark)",
+        "canonical": "Theme.glint #E9E4D8 at 0.22; ×2.2 alpha under Increase Contrast"
+      },
+      "keyword-light": {
+        "role": "tertiary",
+        "displayName": "Keyword Plum (light)",
+        "canonical": "codeColors(dark:) CSS override, light"
+      },
+      "keyword-dark": {
+        "role": "tertiary",
+        "displayName": "Keyword Plum (dark)",
+        "canonical": "codeColors(dark:) CSS override, dark"
+      },
+      "type-light": {
+        "role": "tertiary",
+        "displayName": "Type Steel (light)",
+        "canonical": "codeColors(dark:) CSS override, light"
+      },
+      "type-dark": {
+        "role": "tertiary",
+        "displayName": "Type Steel (dark)",
+        "canonical": "codeColors(dark:) CSS override, dark"
+      },
+      "string-light": {
+        "role": "tertiary",
+        "displayName": "String Brown/Amber (light)",
+        "canonical": "codeColors(dark:) CSS override, light"
+      },
+      "string-dark": {
+        "role": "tertiary",
+        "displayName": "String Brown/Amber (dark)",
+        "canonical": "codeColors(dark:) CSS override, dark"
+      },
+      "number-light": {
+        "role": "tertiary",
+        "displayName": "Number Bronze (light)",
+        "canonical": "codeColors(dark:) CSS override, light"
+      },
+      "number-dark": {
+        "role": "tertiary",
+        "displayName": "Number Bronze (dark)",
+        "canonical": "codeColors(dark:) CSS override, dark"
+      },
+      "comment-light": {
+        "role": "tertiary",
+        "displayName": "Comment Slate (light)",
+        "canonical": "codeColors(dark:) CSS override, light"
+      },
+      "comment-dark": {
+        "role": "tertiary",
+        "displayName": "Comment Slate (dark)",
+        "canonical": "codeColors(dark:) CSS override, dark"
+      }
     },
     "typographyMeta": {
-      "code": { "displayName": "Code", "purpose": "Every line of code in File, Diff and Edit, and their line numbers." },
-      "body": { "displayName": "Body", "purpose": "Tree rows, pickers, forms, empty states." },
-      "footnote": { "displayName": "Footnote", "purpose": "Rename caption in Diff." },
-      "count": { "displayName": "Count", "purpose": "+N -N on changed tree rows." }
+      "code": {
+        "displayName": "Code",
+        "purpose": "Every line of code in File, Diff and Edit, and line numbers."
+      },
+      "tag": {
+        "displayName": "Tag",
+        "purpose": "Accession tag ranges and context."
+      },
+      "accession-number": {
+        "displayName": "Accession Number",
+        "purpose": "Nº n on the brass badge."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Tree rows, pickers, forms, empty states."
+      },
+      "summary": {
+        "displayName": "Summary",
+        "purpose": "N changed +a −r tree section header."
+      },
+      "footnote": {
+        "displayName": "Footnote",
+        "purpose": "Rename caption."
+      },
+      "count": {
+        "displayName": "Count",
+        "purpose": "+N −N on changed tree rows."
+      }
     },
-    "shadows": [],
-    "motion": [],
+    "shadows": [
+      {
+        "name": "lid-lift-light",
+        "value": "SwiftUI .shadow(color: .black.opacity(0.22), radius: 14, y: 8) ≈ 0 8px 28px rgba(0,0,0,0.22)",
+        "purpose": "Focused lid on linen."
+      },
+      {
+        "name": "lid-lift-dark",
+        "value": "SwiftUI .shadow(color: .black.opacity(0.6), radius: 24, y: 12) ≈ 0 12px 48px rgba(0,0,0,0.6)",
+        "purpose": "Focused lid on ink-blue felt; deeper because dark felt swallows a light shadow."
+      },
+      {
+        "name": "sign-in-lid",
+        "value": "SwiftUI .shadow(color: .black.opacity(0.3), radius: 24, y: 12) ≈ 0 12px 48px rgba(0,0,0,0.3)",
+        "purpose": "Signed-out lid, both appearances."
+      },
+      {
+        "name": "lid-glint",
+        "value": "strokeBorder LinearGradient(glint → clear, top → center), corner 14",
+        "purpose": "Bright top edge of the focused lid only."
+      }
+    ],
+    "motion": [
+      {
+        "name": "focus-lift",
+        "value": ".smooth(duration: 0.25)",
+        "purpose": "Lid lift/dim when focus changes; nil under Reduce Motion."
+      },
+      {
+        "name": "tap-focus-scroll",
+        "value": ".smooth",
+        "purpose": "Tapping a lid scrolls it to centre; nil under Reduce Motion."
+      }
+    ],
     "breakpoints": []
   },
   "components": [
     {
+      "name": "Specimen Lid",
+      "kind": "card",
+      "refersTo": "specimen-lid",
+      "description": "One diff hunk on an opaque lid: accession tag, hairline, rows; lifted with glint and shadow when focused, dimmed otherwise.",
+      "html": "<div class=\"ds-lid\" tabindex=\"0\"><div class=\"ds-tag\"><span class=\"ds-no\">Nº 1</span><span class=\"ds-a\">+2</span><span class=\"ds-r\">−1</span><span class=\"ds-q\">−11,15 +11,17</span><span>struct LoginService {</span></div><div class=\"ds-rows\"><div>13 13   func login() {</div><div class=\"ds-rem\">19    - let http = response as! HTTPURLResponse</div><div class=\"ds-add\">   20 + guard let http = response as? HTTPURLResponse</div><div>20 21   switch http.statusCode {</div></div></div>",
+      "css": ".ds-lid{width:520px;border-radius:14px;overflow:hidden;background:#FAF7F0;border:1px solid rgba(27,34,51,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 8px 28px rgba(0,0,0,.22);font:16px ui-monospace,'SF Mono',monospace;color:#1B2233;transition:opacity .25s,box-shadow .25s}.ds-lid.dim{background:#F5F1E8;opacity:.55;box-shadow:none}.ds-tag{display:flex;gap:10px;align-items:center;padding:8px 12px;background:#F2EDE2;border-bottom:1px solid rgba(27,34,51,.14);font-size:13px}.ds-no{background:#8C6A24;color:#FAF7F0;font:700 12px -apple-system,sans-serif;font-variant-numeric:tabular-nums;padding:2px 7px;border-radius:4px}.ds-a{color:#1B6E2F}.ds-r{color:#B3261E}.ds-q{color:rgba(60,60,67,.6)}.ds-rows{padding-bottom:6px;white-space:pre}.ds-rows div{padding:0 12px}.ds-add{background:rgba(52,199,89,.16)}.ds-rem{background:rgba(255,59,48,.16)}.ds-lid:focus-visible{outline:2px solid #8C6A24;outline-offset:2px}"
+    },
+    {
+      "name": "Specimen Lid (dimmed)",
+      "kind": "card",
+      "refersTo": "specimen-lid-dimmed",
+      "description": "An unfocused lid: one ramp step back, no glint, no shadow, 0.55 opacity.",
+      "html": "<div class=\"ds-lid dim\"><div class=\"ds-tag\"><span class=\"ds-no\">Nº 2</span><span class=\"ds-a\">+2</span><span class=\"ds-q\">−31,6 +33,8</span><span>struct Token: Decodable {</span></div><div class=\"ds-rows\"><div>31 33 }</div><div class=\"ds-add\">   36 +     case missingCredentials</div></div></div>",
+      "css": ".ds-lid{width:520px;border-radius:14px;overflow:hidden;background:#FAF7F0;border:1px solid rgba(27,34,51,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 8px 28px rgba(0,0,0,.22);font:16px ui-monospace,'SF Mono',monospace;color:#1B2233;transition:opacity .25s,box-shadow .25s}.ds-lid.dim{background:#F5F1E8;opacity:.55;box-shadow:none}.ds-tag{display:flex;gap:10px;align-items:center;padding:8px 12px;background:#F2EDE2;border-bottom:1px solid rgba(27,34,51,.14);font-size:13px}.ds-no{background:#8C6A24;color:#FAF7F0;font:700 12px -apple-system,sans-serif;font-variant-numeric:tabular-nums;padding:2px 7px;border-radius:4px}.ds-a{color:#1B6E2F}.ds-r{color:#B3261E}.ds-q{color:rgba(60,60,67,.6)}.ds-rows{padding-bottom:6px;white-space:pre}.ds-rows div{padding:0 12px}.ds-add{background:rgba(52,199,89,.16)}.ds-rem{background:rgba(255,59,48,.16)}.ds-lid:focus-visible{outline:2px solid #8C6A24;outline-offset:2px}"
+    },
+    {
       "name": "Change Rail",
       "kind": "custom",
       "refersTo": "change-rail",
-      "description": "16pt scaled strip mapping the file; removed marks leading half red, added trailing half green; tap or drag to jump.",
-      "html": "<div class=\"ds-rail\"><i class=\"ds-rail-add\" style=\"top:10%;height:4%\"></i><i class=\"ds-rail-rem\" style=\"top:40%;height:6%\"></i><i class=\"ds-rail-add\" style=\"top:40%;height:3%\"></i></div>",
-      "css": ".ds-rail { position: relative; width: 16px; height: 240px; background: rgba(60,60,67,0.18); border-left: 0.5px solid rgba(60,60,67,0.29); cursor: pointer; } .ds-rail i { position: absolute; width: 50%; min-height: 2px; } .ds-rail-rem { left: 0; background: #FF3B30; } .ds-rail-add { right: 0; background: #34C759; } .ds-rail:focus-visible { outline: 2px solid #007AFF; }"
+      "description": "16pt scaled strip on deep felt; removed capsules leading half red, added trailing half green, width scaled by run size; tap or drag to jump.",
+      "html": "<div class=\"ds-rail\" tabindex=\"0\"><i class=\"ds-ra\" style=\"top:10%;height:3%;width:45%\"></i><i class=\"ds-rr\" style=\"top:40%;height:5%;width:45%\"></i><i class=\"ds-ra\" style=\"top:40%;height:3%;width:30%\"></i></div>",
+      "css": ".ds-rail{position:relative;width:16px;height:240px;background:#E4DDCE;border-left:1px solid rgba(27,34,51,.14);cursor:pointer}.ds-rail i{position:absolute;min-height:4px;border-radius:999px}.ds-rr{right:calc(50% + 1px);background:#FF3B30}.ds-ra{left:calc(50% + 1px);background:#34C759}.ds-rail:focus-visible{outline:2px solid #8C6A24}"
     },
     {
-      "name": "Diff Rows",
-      "kind": "custom",
-      "refersTo": "diff-row-added",
-      "description": "Unified diff rows: hunk band, context, removed and added tints at 0.18 opacity.",
-      "html": "<div class=\"ds-diff\"><div class=\"ds-hunk\">@@ -11,15 +11,17 @@</div><div>13 13   func login()</div><div class=\"ds-rem\">19    - let a = 1</div><div class=\"ds-add\">   20 + let a = 2</div></div>",
-      "css": ".ds-diff { font: 16px ui-monospace, 'SF Mono', monospace; background: #FFFFFF; white-space: pre; } .ds-diff > div { padding: 0 16px; } .ds-hunk { background: #F2F2F7; color: rgba(60,60,67,0.6); padding: 4px 16px; } .ds-add { background: rgba(52,199,89,0.18); } .ds-rem { background: rgba(255,59,48,0.18); }"
+      "name": "File Tree Row",
+      "kind": "nav",
+      "refersTo": "tree-change-count",
+      "description": "Tree on deep felt; summary header in brass text and inks; touched files get a filled brass symbol and trailing counts.",
+      "html": "<div class=\"ds-tree\"><div class=\"ds-sum\"><span class=\"ds-bt\">3 changed</span> <span class=\"ds-a\">+5</span> <span class=\"ds-r\">−4</span></div><button class=\"ds-row\"><svg width=\"20\" height=\"16\" viewBox=\"0 0 20 16\"><path d=\"M1 3a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z\" fill=\"#8C6A24\"/></svg>Sources<span class=\"ds-c\"><span class=\"ds-a\">+5</span> <span class=\"ds-r\">−1</span></span></button><button class=\"ds-row\"><svg width=\"20\" height=\"16\" viewBox=\"0 0 20 16\"><path d=\"M1 3a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z\" fill=\"none\" stroke=\"rgba(60,60,67,.6)\"/></svg>Data</button></div>",
+      "css": ".ds-tree{width:260px;background:#E4DDCE;padding:12px;font:17px -apple-system,sans-serif;color:#1B2233}.ds-sum{font:600 13px -apple-system,sans-serif;font-variant-numeric:tabular-nums;margin-bottom:8px}.ds-bt{color:#6B4F14}.ds-a{color:#1B6E2F}.ds-r{color:#B3261E}.ds-row{display:flex;gap:10px;align-items:center;width:100%;padding:10px 8px;border:0;background:none;font:inherit;color:inherit;border-radius:10px;text-align:left}.ds-row:hover,.ds-row:focus-visible{background:rgba(140,106,36,.14);outline:none}.ds-c{margin-left:auto;font-size:12px;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Sign-in Lid",
+      "kind": "card",
+      "refersTo": "sign-in-lid",
+      "description": "Signed-out screen on a lid over felt; one glass-prominent brass button with on-brass label.",
+      "html": "<div class=\"ds-felt\"><div class=\"ds-signin\"><svg width=\"40\" height=\"28\" viewBox=\"0 0 40 28\"><path d=\"M12 4 3 14l9 10M28 4l9 10-9 10M23 2l-6 24\" fill=\"none\" stroke=\"rgba(60,60,67,.6)\" stroke-width=\"2.5\" stroke-linecap=\"round\"/></svg><h3>Duo IDE</h3><p>Sign in to open your GitHub repositories.</p><button>Sign in with GitHub</button></div></div>",
+      "css": ".ds-felt{background:#EEE8DC;padding:24px}.ds-signin{max-width:420px;padding:32px;text-align:center;background:#FAF7F0;border:1px solid rgba(27,34,51,.14);border-radius:20px;box-shadow:0 12px 48px rgba(0,0,0,.3);font:15px -apple-system,sans-serif;color:#1B2233}.ds-signin h3{font-size:22px;margin:8px 0}.ds-signin p{color:rgba(60,60,67,.6)}.ds-signin button{background:#8C6A24;color:#FAF7F0;border:0;border-radius:999px;padding:12px 22px;font:600 17px -apple-system,sans-serif;box-shadow:inset 0 1px 0 rgba(255,255,255,.35);transition:filter .2s}.ds-signin button:hover{filter:brightness(1.08)}.ds-signin button:focus-visible{outline:2px solid #6B4F14;outline-offset:3px}"
     },
     {
       "name": "Mode Picker",
       "kind": "nav",
       "refersTo": "segmented-control",
-      "description": "System segmented File / Diff / Edit picker in the detail's bottom bar; the system draws it on glass.",
-      "html": "<div class=\"ds-seg\" role=\"tablist\"><button aria-selected=\"true\">File</button><button>Diff</button><button>Edit</button></div>",
-      "css": ".ds-seg { display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(255,255,255,0.6); backdrop-filter: blur(12px); box-shadow: 0 2px 12px rgba(0,0,0,0.12); font: 15px -apple-system, system-ui; } .ds-seg button { border: 0; background: none; padding: 6px 14px; border-radius: 999px; } .ds-seg button[aria-selected=true] { background: rgba(120,120,128,0.2); } .ds-seg button:hover { background: rgba(120,120,128,0.12); } .ds-seg button:focus-visible { outline: 2px solid #007AFF; }"
-    },
-    {
-      "name": "Tree Change Count",
-      "kind": "chip",
-      "refersTo": "tree-change-count",
-      "description": "Trailing +N -N on a changed file row (sidebar under redesign).",
-      "html": "<span class=\"ds-count\"><b>+12</b> <s>−3</s></span>",
-      "css": ".ds-count { font: 12px -apple-system, system-ui; font-variant-numeric: tabular-nums; } .ds-count b { font-weight: 400; color: #34C759; } .ds-count s { text-decoration: none; color: #FF3B30; margin-left: 4px; }"
-    },
-    {
-      "name": "Sign-in Button",
-      "kind": "button",
-      "refersTo": "button-glass-prominent",
-      "description": "The only app-chosen glass: .glassProminent 'Sign in with GitHub'.",
-      "html": "<button class=\"ds-btn-glass\">Sign in with GitHub</button>",
-      "css": ".ds-btn-glass { background: #007AFF; color: #fff; border: 0; border-radius: 999px; padding: 12px 22px; font: 600 17px -apple-system, system-ui; box-shadow: 0 2px 10px rgba(0,122,255,0.3); } .ds-btn-glass:hover { background: #3395FF; } .ds-btn-glass:focus-visible { outline: 2px solid #007AFF; outline-offset: 2px; }"
+      "description": "System segmented File / Diff / Edit picker in the detail's bottom bar, on system Liquid Glass, brass tint.",
+      "html": "<div class=\"ds-seg\" role=\"tablist\"><button>File</button><button aria-selected=\"true\">Diff</button><button>Edit</button></div>",
+      "css": ".ds-seg{display:inline-flex;gap:2px;padding:4px;border-radius:999px;background:rgba(250,247,240,.7);border:1px solid rgba(27,34,51,.14);box-shadow:0 6px 18px rgba(0,0,0,.12)}.ds-seg button{border:0;background:none;padding:8px 14px;border-radius:999px;font:17px -apple-system,sans-serif;color:#1B2233}.ds-seg button[aria-selected=true]{background:rgba(27,34,51,.1)}.ds-seg button:hover{background:rgba(27,34,51,.06)}.ds-seg button:focus-visible{outline:2px solid #8C6A24}"
     }
   ],
   "narrative": {
-    "northStar": "The System Reviewer",
-    "overview": "Duo IDE is an operating surface, not a branded one. Every bar, list, picker, sheet, alert and empty state is a stock SwiftUI container, so iOS 27's Liquid Glass, vertical Duo toolbars, Dynamic Type and dark mode arrive for free. The only custom surface is the code itself: opaque, monospaced, line-numbered, with a thin change rail beside it.\n\nThe palette is the system palette with one hard reservation: green and red mean added and removed, everywhere, and nothing else. That reservation reaches into syntax highlighting, where the Xcode theme's green comments and red strings are recoloured.\n\nDensity is code-first: the code text gets the width; chrome is the system's minimum. Light and dark are both first-class and need no app-side branching except the highlight theme.",
+    "northStar": "The Specimen Vitrine",
+    "overview": "Every agent change is a specimen under glass. A branch's diff is not a flat sheet of tinted rows; it is a sequence of hunks, each lifted on its own lid over a deep felt ground, numbered with a brass accession tag. The focused lid sits lifted and catches the light; the others step back toward the felt. This refuses the category default of white sheet, grey hunk bars and blue accent.\n\nThe world is felt, linen, ink and brass. Dark felt is ink-blue; light felt is linen. Bone ink in dark, deep navy ink in light. Brass is the app tint and the mark of what the agent touched. Green and red remain reserved for added and removed, and nothing else. Light and dark are equally first-class, each with its own tuned depth.\n\nThe chrome is still the system's. Bars, pickers, menus, sheets and alerts are stock SwiftUI containers, so iOS 27's Liquid Glass, vertical Duo toolbars, Dynamic Type and accessibility settings arrive for free. The app's own surfaces sit under that chrome: felt grounds, opaque lids, a change rail.",
     "keyCharacteristics": [
-      "Stock system containers and controls; no custom bars or hand-made blur.",
-      "Opaque system background behind code; glass only on system bars and the sign-in button.",
-      "Green and red carry diff meaning only.",
-      "One monospaced code size (callout) across File, Diff and Edit.",
-      "The change rail is the single signature component."
+      "Felt ground under everything; the sidebar sits one step deeper than the detail.",
+      "Each hunk is an opaque lid with a glint, a hairline and an offset shadow; the focused one lifts, the rest dim.",
+      "Brass is the tint, the accession number and the touched-file mark.",
+      "Green and red carry diff meaning only; text versions use darker inks that pass 4.5:1.",
+      "Stock system containers and Liquid Glass bars; no hand-rolled blur over content.",
+      "One monospaced code size across File, Diff and Edit."
     ],
     "rules": [
-      { "name": "The Diff Owns Green and Red Rule", "body": "Green and red appear only as added and removed: row tints, rail marks, tree counts. Any new use of `.green` or `.red`, including a syntax colour, a success badge or a destructive accent, is a violation; system destructive roles on buttons are the sole exception, as the system styles them.", "section": "colors" },
-      { "name": "The No Literal Colour Rule", "body": "Outside the highlight CSS overrides, colours are system semantic colours, so light and dark need no app code.", "section": "colors" },
-      { "name": "The One Code Size Rule", "body": "All code renders in `.callout.monospaced()`. No fixed point sizes anywhere.", "section": "typography" },
-      { "name": "The Accessibility Gutter Rule", "body": "At accessibility Dynamic Type sizes, Diff shows one line-number column (new, else old); the `+`/`-` marker says which side. Below them, it shows old and new columns.", "section": "typography" },
-      { "name": "The Larger Side Rule", "body": "Code text never crosses an active fold; the detail takes the larger clear side.", "section": "layout" },
-      { "name": "The System Container Rule", "body": "Bars, pickers, sheets and alerts are system containers. No custom bars, no custom back gesture.", "section": "layout" },
-      { "name": "The Glass Is the System's Rule", "body": "Use glass only where the system supplies it, plus the one prominent sign-in button. No `glassEffect` on content.", "section": "elevation" }
+      {
+        "name": "The Diff Owns Green and Red Rule",
+        "body": "Green and red appear only as added and removed: row bands, rail marks, counts. No syntax colour, success badge or accent uses them; system destructive button roles are the sole exception.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink Step Rule",
+        "body": "Any colour used as small text on linen gets its own text-strength step that passes 4.5:1 (`brass-text`, `added-ink`, `removed-ink`). Fills keep the brighter value.",
+        "section": "colors"
+      },
+      {
+        "name": "The Theme Owns Colour Rule",
+        "body": "Every app colour is a `Theme` token with light, dark and (for ramp steps) Increase Contrast values. No literal colours in views.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Code Size Rule",
+        "body": "All code renders in `.callout.monospaced()`, so switching File, Diff and Edit never changes text size.",
+        "section": "typography"
+      },
+      {
+        "name": "The Accessibility Gutter Rule",
+        "body": "At accessibility Dynamic Type sizes, Diff shows one line-number column (new, else old) and the accession tag stacks ranges under the badge instead of squeezing it.",
+        "section": "typography"
+      },
+      {
+        "name": "The Larger Side Rule",
+        "body": "Code text, and the sign-in lid, never cross an active fold.",
+        "section": "layout"
+      },
+      {
+        "name": "The System Container Rule",
+        "body": "Bars, pickers, menus, sheets and alerts are system containers. No custom bars.",
+        "section": "layout"
+      },
+      {
+        "name": "The Opaque Lid Rule",
+        "body": "Lids are opaque tonal steps. No `glassEffect`, material or blur on content.",
+        "section": "elevation"
+      },
+      {
+        "name": "The One Lifted Specimen Rule",
+        "body": "Exactly one lid is lifted: the one under the middle of the viewport (or the nearest). It gets `lid`, the glint and the shadow; every other lid gets `lid-dimmed`, no glint, no shadow and 0.55 opacity. A diff with one hunk is always lifted. Focus changes animate `.smooth(0.25s)`; none under Reduce Motion.",
+        "section": "elevation"
+      }
     ],
     "dos": [
-      "**Do** use Dynamic Type styles for every text, and `.callout.monospaced()` for every line of code.",
-      "**Do** paint `Color(.systemBackground)` behind any code surface.",
-      "**Do** size from the view (`GeometryReader`, `onGeometryChange`, `reservedRegions`) and re-read on every change.",
-      "**Do** keep the File / Diff / Edit picker in the detail's bottom bar and the Wrap lines toggle shared through `@AppStorage(\"wrapLines\")`.",
-      "**Do** use `ContentUnavailableView` with an SF Symbol and, where recovery exists, one action."
+      "**Do** take every colour from `Theme`, with light, dark and Increase Contrast steps for ramp values.",
+      "**Do** put any new content surface on felt, and any lifted unit on an opaque lid with glint, hairline and shadow.",
+      "**Do** use `brass-text`, `added-ink` and `removed-ink` for small text, and system green/red only for bands and rail marks.",
+      "**Do** keep one hairline token for every divider and edge.",
+      "**Do** use Dynamic Type styles for all text and `.callout.monospaced()` for every line of code.",
+      "**Do** size from the view (`GeometryReader`, `onGeometryChange`, `reservedRegions`) and re-read on every change."
     ],
     "donts": [
       "**Don't** use green or red for anything but added and removed, including syntax colours.",
-      "**Don't** add custom bars, hand-made blur or `glassEffect` on content.",
-      "**Don't** hard-code point sizes, screen sizes, or check orientation or idiom.",
-      "**Don't** let code text cross an active fold."
+      "**Don't** put `glassEffect`, materials or blur on content; glass belongs to system bars and the sign-in button.",
+      "**Don't** lift more than one lid at a time.",
+      "**Don't** build custom bars, hard-code point sizes, or check orientation, idiom or screen size.",
+      "**Don't** let code text or the sign-in lid cross an active fold."
     ]
   }
 }

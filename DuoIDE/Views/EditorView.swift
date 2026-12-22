@@ -66,7 +66,7 @@ struct EditorView: View {
                 .textInputAutocapitalization(.never)
                 .scrollContentBackground(.hidden)
                 .padding(.leading)   // line up with the File view's margin instead of UITextView's few points
-                .background(Color(.systemBackground))
+                .background(Theme.felt)
         case .unsupported(let reason):
             ContentUnavailableView("Can't edit this file", systemImage: "doc.badge.ellipsis", description: Text(reason))
         case .failed(let message):

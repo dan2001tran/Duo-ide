@@ -18,19 +18,24 @@ struct ChangeRail: View {
         GeometryReader { geo in
             let h = geo.size.height, count = max(lineCount, 1)
             Canvas { ctx, size in
-                // Removed marks fill the leading half and added the trailing half, so a replaced line shows both.
-                func draw(_ ranges: [Range<Int>], _ color: Color, x: CGFloat) {
+                // Removed marks sit in the leading half and added in the trailing half, so a replaced line shows both.
+                // Bigger runs draw wider marks, so the biggest edit is the biggest mark even in a long file.
+                let biggest = CGFloat(max((added + removed).map(\.count).max() ?? 1, 1))
+                func draw(_ ranges: [Range<Int>], _ color: Color, leading: Bool) {
                     for r in ranges {
                         let y = CGFloat(r.lowerBound) / CGFloat(count) * h
-                        let height = max(CGFloat(r.count) / CGFloat(count) * h, 2)   // stay visible in long files
-                        ctx.fill(Path(CGRect(x: x, y: y, width: size.width / 2, height: height)), with: .color(color))
+                        let height = max(CGFloat(r.count) / CGFloat(count) * h, 4)   // stay visible in long files
+                        let w = (size.width / 2 - 2) * (0.45 + 0.55 * CGFloat(r.count) / biggest)
+                        let x = leading ? size.width / 2 - 1 - w : size.width / 2 + 1
+                        ctx.fill(Path(roundedRect: CGRect(x: x, y: y, width: w, height: height), cornerRadius: min(w, height) / 2),
+                                 with: .color(color))
                     }
                 }
-                draw(removed, .red, x: 0)
-                draw(added, .green, x: size.width / 2)
+                draw(removed, .red, leading: true)
+                draw(added, .green, leading: false)
             }
-            .background(.quaternary)
-            .overlay(alignment: .leading) { HStack { Divider() } }   // vertical rule; keeps the strip distinct from a grey toolbar column beside it
+            .background(Theme.feltDeep)
+            .overlay(alignment: .leading) { Rectangle().fill(Theme.hairline).frame(width: 1) }   // the one hairline; keeps the strip distinct from a toolbar column beside it
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0).onChanged { value in
                 jump(min(max(Int(value.location.y / max(h, 1) * CGFloat(count)), 0), count - 1))

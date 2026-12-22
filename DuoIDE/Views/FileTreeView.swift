@@ -17,11 +17,15 @@ struct FileTreeView: View {
                     OutlineGroup(nodes, children: \.children) { node in
                         row(node).selectionDisabled(node.children != nil)
                     }
+                } header: {
+                    if !model.changes.isEmpty { summary }
                 } footer: {
                     if model.treeTruncated && !changedOnly { Text("GitHub truncated this tree; some files are missing.") }
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(Theme.feltDeep)
         .navigationTitle(model.repo?.name ?? "Repositories")
         .navigationSubtitle(model.branch ?? "")
         .toolbar {
@@ -56,15 +60,39 @@ struct FileTreeView: View {
         .pickerStyle(.menu)
     }
 
+    /// "4 changed  +86 −4": how much the agent touched on this branch.
+    private var summary: some View {
+        let added = model.changes.reduce(0) { $0 + $1.additions }, removed = model.changes.reduce(0) { $0 + $1.deletions }
+        return HStack(spacing: 6) {
+            Text("\(model.changes.count) changed").foregroundStyle(Theme.brassText)
+            Text("+\(added)").foregroundStyle(Theme.addedInk)
+            Text("−\(removed)").foregroundStyle(Theme.removedInk)
+        }
+        .font(.footnote.monospacedDigit().weight(.semibold))
+        .textCase(nil)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(model.changes.count) files changed, \(added) lines added, \(removed) removed")
+    }
+
     private func row(_ node: FileNode) -> some View {
-        HStack {
-            Label(node.name, systemImage: node.children == nil ? "doc" : "folder")
-                .lineLimit(1)
-            if node.children == nil, let change = model.change(for: node.path) {
+        let change = node.children == nil ? model.change(for: node.path) : nil
+        // A folder takes the brass mark when anything inside it changed, so collapsed folders still lead to the work.
+        let touched = change != nil || (node.children != nil && model.changes.contains { $0.filename.hasPrefix(node.path + "/") })
+        return HStack {
+            Label {
+                Text(node.name)
+            } icon: {
+                Image(systemName: node.children == nil ? "doc" : "folder")
+                    // Brass marks a file the agent touched; untouched files stay quiet.
+                    .foregroundStyle(touched ? AnyShapeStyle(Theme.brass) : AnyShapeStyle(.secondary))
+                    .symbolVariant(touched ? .fill : .none)
+            }
+            .lineLimit(1)
+            if let change {
                 Spacer()
                 HStack(spacing: 4) {
-                    Text("+\(change.additions)").foregroundStyle(.green)
-                    Text("−\(change.deletions)").foregroundStyle(.red)
+                    Text("+\(change.additions)").foregroundStyle(Theme.addedInk)
+                    Text("−\(change.deletions)").foregroundStyle(Theme.removedInk)
                 }
                 .font(.caption.monospacedDigit())
                 .accessibilityElement(children: .ignore)

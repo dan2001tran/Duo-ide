@@ -22,9 +22,11 @@ struct RootView: View {
                         .frame(width: area.width, height: area.height)
                         .offset(x: area.minX, y: area.minY)
                 }
+                    .background(Theme.felt)
                     // The detail owns the title so every mode shows the open file's name.
                     .navigationTitle(model.selectedPath.map { ($0 as NSString).lastPathComponent } ?? "")
                     .navigationBarTitleDisplayMode(.inline)
+                    .navigationSubtitle(subtitle)
                     .toolbar {
                         if model.selectedPath != nil {
                             ToolbarItem(placement: .bottomBar) {
@@ -43,8 +45,17 @@ struct RootView: View {
                 geo.reservedRegions(kind: .division).map(\.frame).first { $0.height > $0.width }?.minX
             } action: { foldX = $0 }
             .task { await model.loadRepos() }
+            .tint(Theme.brass)
         } else {
-            SignInView()
+            // The sign-in lid stays on one side of a half-open fold, like the code does.
+            GeometryReader { geo in
+                let area = Self.area(geo.size, avoiding: geo.reservedRegions(kind: .division).map(\.frame))
+                SignInView()
+                    .frame(width: area.width, height: area.height)
+                    .offset(x: area.minX, y: area.minY)
+            }
+                .tint(Theme.brass)
+                .background(Theme.felt)
         }
     }
 
@@ -59,6 +70,14 @@ struct RootView: View {
             CGRect(x: fold.maxX, y: 0, width: size.width - fold.maxX, height: size.height),
         ]
         return sides.max { $0.width * $0.height < $1.width * $1.height }!
+    }
+
+    /// "Sources/Auth · +14 −3": where the open file lives and how much the agent changed in it.
+    private var subtitle: String {
+        guard let path = model.selectedPath else { return "" }
+        let folder = (path as NSString).deletingLastPathComponent
+        let counts = model.change(for: path).map { "+\($0.additions) −\($0.deletions)" }
+        return [folder.isEmpty ? nil : folder, counts].compactMap { $0 }.joined(separator: " · ")
     }
 
     @ViewBuilder private var detail: some View {
