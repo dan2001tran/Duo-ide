@@ -9,21 +9,27 @@ struct FileTreeView: View {
 
     var body: some View {
         // shortcut: rebuilds the tree on every render, cache it in AppModel if huge repos feel slow
-        let paths = changedOnly ? model.changes.map(\.filename) : model.tree.filter { $0.type == "blob" }.map(\.path)
+        let listed = changedOnly ? model.changes.map(\.filename) : model.tree.filter { $0.type == "blob" }.map(\.path)
+        let drafts = Set(model.drafts.drafts(source: model.repo?.fullName ?? "", branch: model.branch ?? "").map(\.path))
+        // A draft always has a row, even when its file is unchanged or gone; without a tree, loading and errors show instead.
+        let paths = model.tree.isEmpty ? listed : listed + drafts.subtracting(listed)
         let nodes = FileNode.tree(paths)
         List(selection: Binding(get: { model.selectedPath }, set: { path in
             // The list can still select a folder row despite selectionDisabled; only files may open.
             if path.map(paths.contains) ?? true { model.selectedPath = path }
         })) {
+            if let notice {
+                Label(notice, systemImage: "exclamationmark.triangle").font(.footnote).listRowBackground(Color.clear)
+            }
             if nodes.isEmpty {
                 state.frame(maxWidth: .infinity).listRowBackground(Color.clear)
             } else {
                 Section {
-                    ForEach(nodes) { TreeRow(node: $0, expanded: $expanded, label: row) }
+                    ForEach(nodes) { TreeRow(node: $0, expanded: $expanded) { row($0, drafts: drafts) } }
                         // Closed, the list draws opaque cards; let the wash through. Open, the system sidebar is already clear.
                         .listRowBackground(closed ? Theme.lidDimmed : nil)
                 } header: {
-                    if !model.changes.isEmpty { summary }
+                    if !model.changes.isEmpty || !drafts.isEmpty { summary(drafts: drafts.count) }
                 } footer: {
                     if model.treeTruncated && !changedOnly { Text("GitHub truncated this tree; some files are missing.") }
                 }
@@ -65,24 +71,39 @@ struct FileTreeView: View {
         .pickerStyle(.menu)
     }
 
-    /// "4 changed  +86 −4": how much the agent touched on this branch.
-    private var summary: some View {
+    /// Drafts that are not safely on disk, or were and can't be read.
+    private var notice: String? {
+        if let error = model.drafts.writeError { return "Some edits aren't saved on this phone. \(error)" }
+        let count = model.drafts.unreadable.count
+        return count == 0 ? nil : "\(count) saved \(count == 1 ? "draft" : "drafts") can't be read. Nothing was deleted."
+    }
+
+    /// "4 changed  +86 −4  2 drafts": how much the agent touched on this branch, and what isn't committed yet.
+    private func summary(drafts: Int) -> some View {
         let added = model.changes.reduce(0) { $0 + $1.additions }, removed = model.changes.reduce(0) { $0 + $1.deletions }
-        return HStack(spacing: 6) {
+        let draftCount = drafts == 0 ? nil : "\(drafts) \(drafts == 1 ? "draft" : "drafts")"
+        let changeCount = model.changes.isEmpty ? nil : "\(model.changes.count) files changed, \(added) lines added, \(removed) removed"
+        let changes = model.changes.isEmpty ? nil : HStack(spacing: 6) {
             Text("\(model.changes.count) changed").foregroundStyle(Theme.accent)
             Text("+\(added)").foregroundStyle(Theme.addedInk)
             Text("−\(removed)").foregroundStyle(Theme.removedInk)
         }
+        let draftText = draftCount.map { Text($0).foregroundStyle(Theme.accent) }
+        return ViewThatFits(in: .horizontal) {   // two lines at large text sizes
+            HStack(spacing: 6) { changes; draftText }
+            VStack(alignment: .leading) { changes; draftText }
+        }
         .font(.footnote.monospacedDigit().weight(.semibold))
         .textCase(nil)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(model.changes.count) files changed, \(added) lines added, \(removed) removed")
+        .accessibilityLabel([changeCount, draftCount].compactMap { $0 }.joined(separator: ", "))
     }
 
-    private func row(_ node: FileNode) -> some View {
+    private func row(_ node: FileNode, drafts: Set<String>) -> some View {
         let change = node.children == nil ? model.change(for: node.path) : nil
-        // A folder takes the accent mark when anything inside it changed, so collapsed folders still lead to the work.
-        let touched = change != nil || (node.children != nil && model.changes.contains { $0.filename.hasPrefix(node.path + "/") })
+        let hasDraft = node.children == nil && drafts.contains(node.path)
+        // A folder takes the accent mark when anything inside it changed or has a draft, so collapsed folders still lead to the work.
+        let touched = change != nil || (node.children != nil && (model.changes.map(\.filename) + drafts).contains { $0.hasPrefix(node.path + "/") })
         return HStack {
             Label {
                 Text(node.name)
@@ -93,8 +114,11 @@ struct FileTreeView: View {
                     .symbolVariant(touched ? .fill : .none)
             }
             .lineLimit(1)
+            if change != nil || hasDraft { Spacer() }
+            if hasDraft {
+                Image(systemName: "pencil").foregroundStyle(Theme.accent).accessibilityLabel("Has a draft")
+            }
             if let change {
-                Spacer()
                 HStack(spacing: 4) {
                     Text("+\(change.additions)").foregroundStyle(Theme.addedInk)
                     Text("−\(change.deletions)").foregroundStyle(Theme.removedInk)
