@@ -4,19 +4,21 @@ import SwiftUI
 struct FileTreeView: View {
     @Environment(AppModel.self) private var model
     @State private var changedOnly = false
+    @State private var expanded: Set<String> = []
 
     var body: some View {
         // shortcut: rebuilds the tree on every render, cache it in AppModel if huge repos feel slow
-        let nodes = FileNode.tree(changedOnly ? model.changes.map(\.filename)
-                                              : model.tree.filter { $0.type == "blob" }.map(\.path))
-        List(selection: Binding(get: { model.selectedPath }, set: { model.selectedPath = $0 })) {
+        let paths = changedOnly ? model.changes.map(\.filename) : model.tree.filter { $0.type == "blob" }.map(\.path)
+        let nodes = FileNode.tree(paths)
+        List(selection: Binding(get: { model.selectedPath }, set: { path in
+            // The list can still select a folder row despite selectionDisabled; only files may open.
+            if path.map(paths.contains) ?? true { model.selectedPath = path }
+        })) {
             if nodes.isEmpty {
                 state.frame(maxWidth: .infinity).listRowBackground(Color.clear)
             } else {
                 Section {
-                    OutlineGroup(nodes, children: \.children) { node in
-                        row(node).selectionDisabled(node.children != nil)
-                    }
+                    ForEach(nodes) { TreeRow(node: $0, expanded: $expanded, label: row) }
                 } header: {
                     if !model.changes.isEmpty { summary }
                 } footer: {
@@ -130,6 +132,34 @@ struct FileTreeView: View {
         if let branch = model.branch { await model.open(branch: branch) }
         else if let repo = model.repo { await model.open(repo) }
         else { await model.loadRepos() }
+    }
+}
+
+/// A file, or a folder that expands from anywhere on its row. OutlineGroup only expands from the arrow.
+private struct TreeRow<Label: View>: View {
+    let node: FileNode
+    @Binding var expanded: Set<String>
+    let label: (FileNode) -> Label
+
+    var body: some View {
+        if let children = node.children {
+            DisclosureGroup(isExpanded: isExpanded) {
+                ForEach(children) { TreeRow(node: $0, expanded: $expanded, label: label) }
+            } label: {
+                Button { withAnimation { isExpanded.wrappedValue.toggle() } } label: {
+                    label(node).frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .selectionDisabled()
+            }
+        } else {
+            label(node)
+        }
+    }
+
+    private var isExpanded: Binding<Bool> {
+        Binding(get: { expanded.contains(node.path) },
+                set: { if $0 { expanded.insert(node.path) } else { expanded.remove(node.path) } })
     }
 }
 
