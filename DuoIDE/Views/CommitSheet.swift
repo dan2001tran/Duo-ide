@@ -3,6 +3,7 @@ import SwiftUI
 /// Asks for a commit message and runs `commit`. Closes when it returns; shows the error if it throws.
 struct CommitSheet: View {
     let fileName: String
+    let fileText: String
     let commit: (String) async throws -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -10,8 +11,9 @@ struct CommitSheet: View {
     @State private var isCommitting = false
     @State private var error: String?
 
-    init(fileName: String, commit: @escaping (String) async throws -> Void) {
+    init(fileName: String, fileText: String, commit: @escaping (String) async throws -> Void) {
         self.fileName = fileName
+        self.fileText = fileText
         self.commit = commit
         _message = State(initialValue: "Update \(fileName)")
     }
@@ -21,6 +23,8 @@ struct CommitSheet: View {
             Form {
                 Section {
                     TextField("Message", text: $message, axis: .vertical)
+                    DictationButton(fileText: fileText) { message += (message.last?.isWhitespace ?? true ? "" : " ") + $0 }
+                        .disabled(isCommitting)
                 } footer: {
                     Text("Commits \(fileName) straight to the current branch.")
                 }

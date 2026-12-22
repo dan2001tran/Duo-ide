@@ -34,7 +34,7 @@ struct EditorView: View {
         return dirty ? .ask : .fetch
     }
 
-    @Observable final class Draft { var text = "" }
+    @Observable final class Draft { var text = ""; var selection: TextSelection? }
 
     private var text: String {
         get { draft.text }
@@ -52,12 +52,15 @@ struct EditorView: View {
             .toolbar {
                 if case .ready = state {
                     ToolbarItem(placement: .primaryAction) {
+                        DictationButton(fileText: text) { draft.selection = text.insert(dictated: $0, at: draft.selection) }
+                    }
+                    ToolbarItem(placement: .primaryAction) {
                         Button("Commit") { showCommit = true }.disabled(!isDirty)
                     }
                 }
             }
             .sheet(isPresented: $showCommit, onDismiss: { if conflicted { conflicted = false; showConflict = true } }) {
-                CommitSheet(fileName: draftName, commit: commit)
+                CommitSheet(fileName: draftName, fileText: text, commit: commit)
             }
             .alert("\(draftName) changed on GitHub", isPresented: $showConflict) {
                 Button("Reload from GitHub", role: .destructive) { Task { await fetch() } }
@@ -72,7 +75,8 @@ struct EditorView: View {
         case .loading:
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
         case .ready:
-            TextEditor(text: Binding(get: { text }, set: { text = $0 }))
+            TextEditor(text: Binding(get: { text }, set: { text = $0 }),
+                       selection: Binding(get: { draft.selection }, set: { draft.selection = $0 }))
                 .font(.callout.monospaced())
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
@@ -130,6 +134,7 @@ struct EditorView: View {
                 return
             }
             (draftRepo, draftBranch, draftPath) = (key[0], key[1], key[2])
+            draft.selection = nil   // its indices belong to the old text
             (sha, base, text) = (file.sha, loaded, loaded)
             state = .ready
         } catch {

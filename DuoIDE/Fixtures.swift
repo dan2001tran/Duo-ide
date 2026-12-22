@@ -3,7 +3,8 @@ import Foundation
 
 /// Launch with `-fixtures` to answer every GitHub call from the canned repo below, for screenshots
 /// without a sign-in. `-fixturePath <path>` and `-fixtureMode file|diff|edit` pick what opens.
-/// Commits always answer 409, so the conflict state can be seen too.
+/// Commits always answer 409, so the conflict state can be seen too. Dictation answers "dictatedText",
+/// or a rejected key when the saved key is the word "rejected".
 final class FixtureProtocol: URLProtocol {
     static func session() -> URLSession {
         let config = URLSessionConfiguration.ephemeral
@@ -30,6 +31,10 @@ final class FixtureProtocol: URLProtocol {
         func ok(_ value: some Encodable) -> (Int, Data) { (200, try! encoder.encode(value)) }
         let repo = Repo(id: 1, name: "Hello-World", fullName: "octocat/Hello-World", defaultBranch: "main")
 
+        if request.url!.host() == "api.openai.com" {
+            let rejected = request.value(forHTTPHeaderField: "Authorization") == "Bearer rejected"
+            return rejected ? (401, Data()) : ok(["text": "dictatedText"])
+        }
         if request.httpMethod == "PUT" { return (409, Data()) }
         if path == "/user/repos" { return ok([repo]) }
         if path.hasSuffix("/branches") { return ok([Branch(name: "main"), Branch(name: "agent/fix-login")]) }
