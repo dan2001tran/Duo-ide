@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Edits `AppModel.selectedPath` and commits it to the current branch.
-/// Every file keeps its own draft in `AppModel.drafts` until it is committed or discarded.
+/// Edits `AppModel.selectedPath` and commits it to the current branch, or saves it when a local folder is open.
+/// Every file keeps its own draft in `AppModel.drafts` until it is committed, saved or discarded.
 // shortcut: one file per commit, switch to the Git data API when multi-file commits are needed
 struct EditorView: View {
     @Environment(AppModel.self) private var model
@@ -12,6 +12,8 @@ struct EditorView: View {
     @State private var conflicted = false
     @State private var showConflict = false
     @State private var showDiscard = false
+    @State private var isSaving = false
+    @State private var saveError: String?
 
     // Where versions before DraftStore kept their only draft; read once by `migrate`.
     @SceneStorage("editor.repo") private var oldRepo = ""
@@ -25,7 +27,7 @@ struct EditorView: View {
 
     private var file: OpenFile? { if case .ready(let file) = state { file } else { nil } }
     private var fileName: String { ((model.selectedPath ?? "") as NSString).lastPathComponent }
-    private var openKey: [String] { [model.repo?.fullName ?? "", model.branch ?? "", model.selectedPath ?? ""] }
+    private var openKey: [String] { [model.source, model.branch ?? "", model.selectedPath ?? ""] }
 
     var body: some View {
         content
@@ -42,7 +44,11 @@ struct EditorView: View {
                         }
                     }
                     ToolbarItem(placement: .primaryAction) {
-                        Button("Commit") { showCommit = true }.disabled(!file.isDirty)
+                        if model.folder != nil {
+                            Button("Save") { Task { await save() } }.disabled(!file.isDirty || isSaving)
+                        } else {
+                            Button("Commit") { showCommit = true }.disabled(!file.isDirty)
+                        }
                     }
                     ToolbarItem(placement: .secondaryAction) {
                         Button("Discard Edits", systemImage: "trash", role: .destructive) { showDiscard = true }
@@ -53,11 +59,18 @@ struct EditorView: View {
             .sheet(isPresented: $showCommit, onDismiss: { if conflicted { conflicted = false; showConflict = true } }) {
                 CommitSheet(fileName: fileName, fileText: file?.draft.text ?? "", commit: commit)
             }
-            .alert("\(fileName) changed on GitHub", isPresented: $showConflict) {
-                Button("Reload from GitHub", role: .destructive) { Task { await fetch() } }
+            .alert("\(fileName) changed \(model.folder == nil ? "on GitHub" : "in the folder")", isPresented: $showConflict) {
+                Button(model.folder == nil ? "Reload from GitHub" : "Reload File", role: .destructive) { Task { await fetch() } }
                 Button("Keep My Edits", role: .cancel) {}
             } message: {
-                Text("Someone committed to this file after you opened it, so your commit was refused. Reloading gets their version and discards your edits.")
+                Text(model.folder == nil
+                    ? "Someone committed to this file after you opened it, so your commit was refused. Reloading gets their version and discards your edits."
+                    : "Another app changed or removed this file after you opened it, so your save was refused. Reloading gets that version and discards your edits.")
+            }
+            .alert("Couldn't save \(fileName)", isPresented: Binding(get: { saveError != nil }, set: { if !$0 { saveError = nil } })) {
+                Button("OK") {}
+            } message: {
+                Text(saveError ?? "")
             }
             .alert("Discard your edits to \(fileName)?", isPresented: $showDiscard) {
                 Button("Discard Edits", role: .destructive) { discard() }
@@ -78,6 +91,7 @@ struct EditorView: View {
                 .textInputAutocapitalization(.never)
                 .scrollContentBackground(.hidden)
                 .padding(.leading)   // line up with the File view's margin instead of UITextView's few points
+                .padding(.trailing, 1)   // off the edge, or it runs under Duo's side bar and typing scrolls it sideways
                 .id(ObjectIdentifier(file))   // a new text view per file, so Undo never brings back another file's text
                 .safeAreaInset(edge: .top, spacing: 0) {
                     if let error = model.drafts.writeError {
@@ -113,7 +127,8 @@ struct EditorView: View {
         guard let path = model.selectedPath else { return }
         migrate()
         model.drafts.flush()
-        if let open = model.drafts.open, [open.draft.source, open.draft.branch, open.draft.path] == openKey {
+        // A clean file from a folder is read again: another app, or iCloud, may have changed it.
+        if let open = model.drafts.open, model.folder == nil || open.isDirty, [open.draft.source, open.draft.branch, open.draft.path] == openKey {
             state = .ready(open)
         } else if let draft = model.drafts.draft(source: openKey[0], branch: openKey[1], path: path) {
             show(draft)
@@ -178,7 +193,36 @@ struct EditorView: View {
             model.drafts.save(file.draft)   // removes it, unless more was typed meanwhile
         } catch APIError.conflict {
             conflicted = true
+        } catch APIError.transport {
+            model.drafts.flush()
+            throw OfflineCommitError(saved: model.drafts.writeError == nil)
         }
+    }
+
+    /// Writes the draft to its file in the open folder.
+    private func save() async {
+        guard let file, let folder = model.folder else { return }
+        isSaving = true
+        defer { isSaving = false }
+        let sent = file.draft.text
+        do {
+            file.draft.sha = try await folder.write(file.draft.path, text: sent, expecting: file.draft.sha)
+            file.draft.base = sent
+            model.drafts.save(file.draft)   // removes it, unless more was typed meanwhile
+        } catch APIError.conflict {
+            showConflict = true
+        } catch {
+            saveError = error.localizedDescription
+        }
+    }
+}
+
+private struct OfflineCommitError: LocalizedError {
+    let saved: Bool
+    var errorDescription: String? {
+        "GitHub can't be reached, so nothing was committed. " + (saved
+            ? "Your edits are saved on this phone. Commit again when you're back online."
+            : "Your edits aren't saved on this phone either, so keep the app open.")
     }
 }
 

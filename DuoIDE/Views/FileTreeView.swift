@@ -4,13 +4,14 @@ import SwiftUI
 struct FileTreeView: View {
     var closed = true
     @Environment(AppModel.self) private var model
-    @State private var changedOnly = false
+    @State private var onlyChanges = false
+    private var changedOnly: Bool { onlyChanges && model.folder == nil }   // a folder has nothing to compare with
     @State private var expanded: Set<String> = []
 
     var body: some View {
         // shortcut: rebuilds the tree on every render, cache it in AppModel if huge repos feel slow
         let listed = changedOnly ? model.changes.map(\.filename) : model.tree.filter { $0.type == "blob" }.map(\.path)
-        let drafts = Set(model.drafts.drafts(source: model.repo?.fullName ?? "", branch: model.branch ?? "").map(\.path))
+        let drafts = Set(model.drafts.drafts(source: model.source, branch: model.branch ?? "").map(\.path))
         // A draft always has a row, even when its file is unchanged or gone; without a tree, loading and errors show instead.
         let paths = model.tree.isEmpty ? listed : listed + drafts.subtracting(listed)
         let nodes = FileNode.tree(paths)
@@ -31,32 +32,32 @@ struct FileTreeView: View {
                 } header: {
                     if !model.changes.isEmpty || !drafts.isEmpty { summary(drafts: drafts.count) }
                 } footer: {
-                    if model.treeTruncated && !changedOnly { Text("GitHub truncated this tree; some files are missing.") }
+                    if model.treeTruncated && !changedOnly { Text(model.folder == nil ? "GitHub truncated this tree; some files are missing." : "This folder is very large; some files are missing.") }
                 }
             }
         }
         .scrollContentBackground(.hidden)
         .background(closed ? .clear : Theme.lid)   // the system sidebar glass alone turns grey in dark mode
-        .navigationTitle(model.repo?.name ?? "Repositories")
-        .navigationSubtitle(model.branch ?? "")
+        .refreshable { await model.reload() }
+        .navigationTitle(model.folder?.name ?? model.repo?.name ?? "Repositories")
+        .navigationSubtitle(model.folder == nil ? model.branch ?? "" : "Local folder")
         .toolbar {
             // Repo, branch and filter live in one menu so the tree starts at the top of the narrow sidebar.
-            if !model.repos.isEmpty {
-                Menu {
-                    repoPicker
-                    if model.repo != nil {
-                        Picker("Branch", selection: Binding(get: { model.branch }, set: { branch in
-                            if let branch { Task { await model.open(branch: branch) } }
-                        })) {
-                            ForEach(model.branches) { Text($0.name).tag(Optional($0.name)) }
-                        }
-                        .pickerStyle(.menu)
-                        Toggle("Changed only", isOn: $changedOnly)
+            Menu {
+                if !model.repos.isEmpty { repoPicker }
+                Menu("Open Folder", systemImage: "folder") { FolderMenuItems() }
+                if model.repo != nil {
+                    Picker("Branch", selection: Binding(get: { model.branch }, set: { branch in
+                        if let branch { Task { await model.open(branch: branch) } }
+                    })) {
+                        ForEach(model.branches) { Text($0.name).tag(Optional($0.name)) }
                     }
-                } label: {
-                    Label("Repository, branch and filter", systemImage: changedOnly ? "line.3.horizontal.decrease.circle.fill"
-                                                                                    : "line.3.horizontal.decrease.circle")
+                    .pickerStyle(.menu)
+                    Toggle("Changed only", isOn: $onlyChanges)
                 }
+            } label: {
+                Label("Repository, folder, branch and filter", systemImage: changedOnly ? "line.3.horizontal.decrease.circle.fill"
+                                                                                : "line.3.horizontal.decrease.circle")
             }
         }
     }
@@ -140,7 +141,10 @@ struct FileTreeView: View {
                 Text(error)
             } actions: {
                 Button("Retry") { Task { await retry() } }
+                if model.folder != nil { Button("Choose Folder…") { model.isPickingFolder = true } }
             }
+        } else if model.folder != nil {
+            ContentUnavailableView("Empty folder", systemImage: "tray")
         } else if model.repo == nil {
             ContentUnavailableView {
                 Label(model.repos.isEmpty ? "No repositories" : "Choose a repository", systemImage: "folder")
@@ -156,7 +160,8 @@ struct FileTreeView: View {
     }
 
     private func retry() async {
-        if let branch = model.branch { await model.open(branch: branch) }
+        if model.folder != nil { await model.reload() }
+        else if let branch = model.branch { await model.open(branch: branch) }
         else if let repo = model.repo { await model.open(repo) }
         else { await model.loadRepos() }
     }

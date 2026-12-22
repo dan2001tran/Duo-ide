@@ -4,7 +4,7 @@ import Observation
 
 /// One file's uncommitted edits.
 struct Draft: Codable, Equatable {
-    var source: String            // the repo's full name
+    var source: String            // the repo's full name, or a local folder's id
     var branch: String
     var path: String
     var text: String
@@ -44,6 +44,8 @@ final class DraftStore {
         drafts[Self.fileName(source, branch, path)]
     }
 
+    var all: [Draft] { Array(drafts.values) }
+
     func drafts(source: String, branch: String) -> [Draft] {
         drafts.values.filter { $0.source == source && $0.branch == branch }
     }
@@ -71,16 +73,6 @@ final class DraftStore {
 
     func remove(_ draft: Draft) {
         update(draft, to: nil)
-    }
-
-    func removeAll() {
-        (pending, open, drafts, unsaved, unreadable) = (nil, nil, [:], [], [])
-        do {
-            if FileManager.default.fileExists(atPath: directory.path) { try FileManager.default.removeItem(at: directory) }
-            writeError = nil
-        } catch {
-            writeError = error.localizedDescription
-        }
     }
 
     private func update(_ draft: Draft, to new: Draft?) {

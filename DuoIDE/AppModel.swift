@@ -15,6 +15,9 @@ final class AppModel {
     var client: GitHubClient?
     var repos: [Repo] = []
     var repo: Repo?
+    /// The local folder open instead of a repo; `repo` and `branch` are nil then.
+    private(set) var folder: LocalFolder?
+    var isPickingFolder = false
     var branches: [Branch] = []
     var branch: String?
     var tree: [TreeEntry] = []
@@ -26,14 +29,20 @@ final class AppModel {
     private var loads = 0   // a count, so an overtaken load that ends early doesn't hide the newer one
     var isLoading: Bool { loads > 0 }
     var error: String?
-    let drafts = DraftStore()
+    let drafts: DraftStore
     /// The latest load couldn't reach GitHub, so what shows is the saved copy.
     private(set) var isOffline = false
 
     var isSignedIn: Bool { client != nil }
 
-    /// Tests pass their own key and directory, to stay off the real token and copy.
-    init(tokenKey: String = "github-token", cache: OfflineCache = OfflineCache()) {
+    /// What drafts are filed under: the repo, or the folder.
+    var source: String { folder.map { Self.folderSource + $0.id.uuidString } ?? repo?.fullName ?? "" }
+    private static let folderSource = "folder:"   // a repo's full name can't hold a colon
+    var githubDrafts: [Draft] { drafts.all.filter { !$0.source.hasPrefix(Self.folderSource) } }
+
+    /// Tests pass their own key and directory, to stay off the real token, copy and drafts.
+    init(tokenKey: String = "github-token", cache: OfflineCache = OfflineCache(), drafts: DraftStore = DraftStore()) {
+        self.drafts = drafts
         self.tokenKey = tokenKey
         self.cache = cache
         client = Keychain.get(tokenKey).map { GitHubClient(token: $0) }
@@ -44,13 +53,37 @@ final class AppModel {
         client = GitHubClient(token: token)
     }
 
+    /// Also runs when GitHub rejects the token, so it keeps drafts; only the Sign Out button deletes those.
     func signOut() {
         Keychain.set(tokenKey, "")
         client = nil
         cache.clear()
         isOffline = false
         repos = []; repo = nil; branches = []; branch = nil
+        if folder == nil { clearFiles() }
+    }
+
+    func deleteGitHubDrafts() {
+        drafts.flush()
+        if let open = drafts.open, !open.draft.source.hasPrefix(Self.folderSource) { drafts.open = nil }
+        githubDrafts.forEach(drafts.remove)
+    }
+
+    private func clearFiles() {
         tree = []; treeTruncated = false; changes = []; selectedPath = nil; mode = .file
+    }
+
+    func open(_ folder: LocalFolder) async {
+        (self.folder, repo, branch, branches) = (folder, nil, nil, [])
+        isOffline = false
+        clearFiles()
+        await reload()
+    }
+
+    func closeFolder() {
+        folder = nil
+        error = nil
+        clearFiles()
     }
 
     func loadRepos() async {
@@ -61,6 +94,7 @@ final class AppModel {
 
     /// Opens a repo on its default branch.
     func open(_ repo: Repo) async {
+        if folder != nil { closeFolder() }
         self.repo = repo
         branches = []   // if the load fails, the picker must not offer the last repo's branches
         await run { client in
@@ -83,8 +117,17 @@ final class AppModel {
         await reload()
     }
 
-    /// Refetches the current branch's tree and changes, keeping the open file.
+    /// Refetches the current branch's (or folder's) tree and changes, keeping the open file.
     func reload() async {
+        if let folder {
+            await track {
+                let fresh = try await folder.refreshed(), found = try await folder.tree()
+                guard self.folder?.id == folder.id else { return }   // a newer pick won the race
+                self.folder = try LocalFolder.remember(fresh)
+                (tree, treeTruncated) = (found.tree, found.truncated)
+            }
+            return
+        }
         guard let repo, let branch else { return }
         await run { client in
             let copy = try await load(Self.key(repo, branch: branch), "This branch") {
@@ -105,6 +148,7 @@ final class AppModel {
 
     /// The file at `path` on the current branch. `FileContent.sha` is what `commit` needs.
     func loadFile(_ path: String) async throws -> FileContent {
+        if let folder { return try await folder.read(path) }
         guard let client, let repo, let branch else { throw APIError.unauthorized }
         return try await load(Self.key(repo, branch: branch, path: path), "This file") {
             try await client.file(repo, path: path, ref: branch)
@@ -152,7 +196,7 @@ final class AppModel {
     }
 
     /// What is open. A load that ends after this changed was overtaken and must not report `error` or `isOffline`.
-    private var place: [String?] { [client?.token, repo?.fullName, branch] }
+    private var place: [String?] { [client?.token, repo?.fullName, branch, folder?.id.uuidString] }
 
     /// Loads from GitHub and keeps a copy. The copy is read only when GitHub can't be reached.
     private func load<T: Codable>(_ key: String, _ what: String, from fetch: () async throws -> T) async throws -> T {
@@ -174,14 +218,18 @@ final class AppModel {
         }
     }
 
-    /// Runs a load, tracking `isLoading` and `error`; a rejected token signs out.
     private func run(_ work: (GitHubClient) async throws -> Void) async {
         guard let client else { return }
+        await track { try await work(client) }
+    }
+
+    /// Runs a load, tracking `isLoading` and `error`; a rejected token signs out.
+    private func track(_ work: () async throws -> Void) async {
         let start = place
         loads += 1
         defer { loads -= 1 }
         do {
-            try await work(client)
+            try await work()
             if place == start { error = nil }
         } catch APIError.unauthorized {
             signOut()

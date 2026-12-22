@@ -39,17 +39,12 @@ import Testing
         #expect(try files().isEmpty)
     }
 
-    @Test func removeAndRemoveAllDropWaitingEdits() {
+    @Test func removeDropsWaitingEdits() {
         let store = DraftStore(directory: directory)
         store.saveSoon(draft())
         store.remove(draft())
         store.flush()
         #expect(load() == nil)
-        store.save(draft("b.swift"))
-        store.saveSoon(draft())
-        store.removeAll()
-        store.flush()
-        #expect(load() == nil && load("b.swift") == nil)
     }
 
     @Test func waitingEditsGoToTheFileTheyWereTypedIn() async throws {

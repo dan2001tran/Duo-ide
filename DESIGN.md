@@ -247,10 +247,10 @@ Callout monospaced, inset 12pt. Added and removed rows banded in system green an
 16pt scaled strip, clear over the wash, with a leading hairline. Removed marks fill the leading half in red, added the trailing half in green; mark width scales with run size (45% to 100% of the half) so the biggest edit is the biggest mark. Tap or drag jumps (bringing the hunk's lid in first in Diff); VoiceOver "Change rail", "N changes", swipe up/down steps between changes. Shown in Diff always and in File when the file changed.
 
 ### File Tree
-`List` with hidden content background: system sidebar glass tinted `lid` when open, `lid-dimmed` rows over the wash when closed. Section header is the change summary ("N changed +a −r"). Files and folders the agent touched get a filled accent symbol; untouched ones stay secondary and outlined. Changed files show trailing counts in the ink steps. Repo, branch and "Changed only" live in one toolbar filter menu.
+`List` with hidden content background: system sidebar glass tinted `lid` when open, `lid-dimmed` rows over the wash when closed. Section header is the change summary ("N changed +a −r"). Files and folders the agent touched get a filled accent symbol; untouched ones stay secondary and outlined. Changed files show trailing counts in the ink steps. A file with a draft shows an accent pencil, and the header counts them ("2 drafts"). Repo, Open Folder, branch and "Changed only" live in one toolbar filter menu. A local folder has no change marks: title is the folder, subtitle "Local folder", and the mode control is File and Edit only. Offline, an "Offline, saved copy" note sits in the closed tree's bottom bar and in the open file's subtitle.
 
 ### Sign-in
-`ContentUnavailableView` ("Duo IDE", code-brackets symbol) on a lid: max 420 × 360pt, glass tinted `lid`, 24pt margin, over the wash. One solid accent "Sign in with GitHub" with on-accent label.
+`ContentUnavailableView` ("Duo IDE", code-brackets symbol) on a lid: max 420 × 360pt, glass tinted `lid`, 24pt margin, over the wash. One solid accent "Sign in with GitHub" with on-accent label, then a plain "Open Folder" menu.
 
 ### States, Buttons and Sheets
 `ContentUnavailableView` or centred `ProgressView` for every empty, loading and error state; system buttons in the accent tint; the commit sheet is a stock `NavigationStack` + `Form`.

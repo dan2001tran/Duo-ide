@@ -131,6 +131,8 @@ Merges after T8 and T9, because it also hooks into `EditorView.swift`.
 
 Order: T14, T15 and T17a in parallel, each owning its own files; merge; then T16; then T17b. The second wave shares `EditorView.swift` and `AppModel.swift`, so it is not parallel.
 
+T14 to T17 are built on `local-files` (2026-12-22). Not tried: a real phone, an iCloud Drive folder, a real commit after being offline.
+
 ### T14 Drafts saved as files (parallel)
 - Owns new `Storage/DraftStore.swift` and its tests, `Views/EditorView.swift`, `Views/FileTreeView.swift`, plus one line in `AppModel.swift` (`let drafts = DraftStore()`).
 - One JSON file per edited file in Application Support (included in backups), keyed by source, branch and path. It holds the text, the text as loaded and the sha it started from. Replaces the editor's scene storage and the "Unsaved edits" screen: every file keeps its own draft.
