@@ -17,7 +17,7 @@ struct DictationButton: View {
     @State private var editingKey = false
     @State private var failure: DictationError?
 
-    private enum Phase { case idle, recording, transcribing }
+    private enum Phase { case idle, starting, recording, transcribing }
 
     private var openFile: [String?] { [model.repo?.fullName, model.branch, model.selectedPath] }
 
@@ -27,20 +27,22 @@ struct DictationButton: View {
         } label: {
             switch phase {
             case .idle: Label("Dictate", systemImage: "mic")
+            case .starting: Label("Starting", systemImage: "mic")
             case .recording: Label("Stop Recording", systemImage: "stop.circle.fill")
             case .transcribing: Label("Transcribing", systemImage: "waveform")
             }
         } primaryAction: {
             tap()
         }
-        .disabled(phase == .transcribing)
+        .disabled(phase == .starting || phase == .transcribing)
         .accessibilityHint("Touch and hold to change your OpenAI key")
         .onDisappear {
             work?.cancel()
             stopRecording(delete: true)
         }
         .onChange(of: scenePhase) {
-            guard scenePhase == .background, phase == .recording else { return }
+            guard scenePhase == .background, phase == .recording || phase == .starting else { return }
+            work?.cancel()   // a recorder still starting is thrown away when it arrives
             stopRecording(delete: true)
             failure = .interrupted
         }
@@ -77,24 +79,43 @@ struct DictationButton: View {
 
     private func record() async throws {
         guard await AVAudioApplication.requestRecordPermission() else { throw DictationError.microphoneDenied }
-        guard !Task.isCancelled, recorder == nil else { return }
+        guard !Task.isCancelled, phase == .idle else { return }
+        phase = .starting
+        let started: AVAudioRecorder
+        do {
+            started = try await Self.startRecorder()
+        } catch {
+            phase = .idle
+            throw DictationError.recordingFailed
+        }
+        guard !Task.isCancelled else {
+            phase = .idle
+            return Self.stop(started, delete: true)
+        }
+        recorder = started
+        UIApplication.shared.isIdleTimerDisabled = true   // auto-lock would background the app and end the recording
+        startedIn = openFile
+        phase = .recording
+    }
+
+    /// Off the main actor: the audio system can take seconds to answer, and the app must stay usable meanwhile.
+    private nonisolated static func startRecorder() async throws -> sending AVAudioRecorder {
         do {
             try AVAudioSession.sharedInstance().setCategory(.record)
             try AVAudioSession.sharedInstance().setActive(true)
             // Mono speech at 32 kbit/s: OpenAI's 25 MB limit is over an hour and a half away.
-            recorder = try AVAudioRecorder(url: .temporaryDirectory.appending(path: "\(UUID().uuidString).m4a"), settings: [
+            let recorder = try AVAudioRecorder(url: .temporaryDirectory.appending(path: "\(UUID().uuidString).m4a"), settings: [
                 AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 16_000, AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: 32_000,
             ])
+            guard recorder.record() else {
+                recorder.deleteRecording()
+                throw DictationError.recordingFailed
+            }
+            return recorder
         } catch {
-            throw DictationError.recordingFailed
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            throw error
         }
-        guard recorder?.record() == true else {
-            stopRecording(delete: true)
-            throw DictationError.recordingFailed
-        }
-        UIApplication.shared.isIdleTimerDisabled = true   // auto-lock would background the app and end the recording
-        startedIn = openFile
-        phase = .recording
     }
 
     private func transcribe(key: String) async throws {
@@ -114,11 +135,15 @@ struct DictationButton: View {
 
     private func stopRecording(delete: Bool) {
         guard let recorder else { return }
-        recorder.stop()
-        if delete { recorder.deleteRecording() }
+        Self.stop(recorder, delete: delete)
         self.recorder = nil
         phase = .idle
         UIApplication.shared.isIdleTimerDisabled = false
+    }
+
+    private static func stop(_ recorder: AVAudioRecorder, delete: Bool) {
+        recorder.stop()
+        if delete { recorder.deleteRecording() }
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 }
