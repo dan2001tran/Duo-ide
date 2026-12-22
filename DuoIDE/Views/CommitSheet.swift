@@ -23,7 +23,7 @@ struct CommitSheet: View {
             Form {
                 Section {
                     TextField("Message", text: $message, axis: .vertical)
-                    DictationButton(fileText: fileText) { message += (message.last?.isWhitespace ?? true ? "" : " ") + $0 }
+                    DictationButton(fileText: fileText, fillsRow: true) { message += (message.last?.isWhitespace ?? true ? "" : " ") + $0 }
                         .disabled(isCommitting)
                 } footer: {
                     Text("Commits \(fileName) straight to the current branch.")
