@@ -1,72 +1,82 @@
 import SwiftUI
 
-/// Edits `AppModel.selectedPath` and commits it to the current branch.
-/// The draft lives in scene storage, so folding the phone or leaving Edit mode keeps it,
-/// and opening a different file while it has edits asks before discarding them.
+/// Edits `AppModel.selectedPath` and commits it to the current branch, or saves it when a local folder is open.
+/// Every file keeps its own draft in `AppModel.drafts` until it is committed, saved or discarded.
 // shortcut: one file per commit, switch to the Git data API when multi-file commits are needed
 struct EditorView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var scenePhase
 
-    // One draft per scene: which file it is, the sha it started from, the text as loaded, and the edited text.
-    @SceneStorage("editor.repo") private var draftRepo = ""
-    @SceneStorage("editor.branch") private var draftBranch = ""
-    @SceneStorage("editor.path") private var draftPath = ""
-    @SceneStorage("editor.sha") private var sha = ""
-    @SceneStorage("editor.base") private var base = ""
-    @SceneStorage("editor.text") private var savedText = ""
-
-    // Scene storage and @State can both read back older text while keystrokes are still queued, and
-    // TextEditor then overwrites the newer ones. A reference always reads current, so the editor uses
-    // that and storage only gets a copy.
-    @State private var draft = Draft()
     @State private var state = LoadState.loading
     @State private var showCommit = false
     @State private var conflicted = false
     @State private var showConflict = false
+    @State private var showDiscard = false
+    @State private var isSaving = false
+    @State private var saveError: String?
 
-    enum LoadState { case loading, ready, unsupported(String), failed(String), otherDraft }
-    enum Action: Equatable { case reuse, fetch, ask }
+    // Where versions before DraftStore kept their only draft; read once by `migrate`.
+    @SceneStorage("editor.repo") private var oldRepo = ""
+    @SceneStorage("editor.branch") private var oldBranch = ""
+    @SceneStorage("editor.path") private var oldPath = ""
+    @SceneStorage("editor.sha") private var oldSha = ""
+    @SceneStorage("editor.base") private var oldBase = ""
+    @SceneStorage("editor.text") private var oldText = ""
 
-    /// Reuse the stored draft for the same file (a rebuilt view must not refetch over it),
-    /// ask before replacing a draft with edits, otherwise fetch.
-    static func action(open: [String], draft: [String], dirty: Bool) -> Action {
-        if open == draft { return .reuse }
-        return dirty ? .ask : .fetch
-    }
+    enum LoadState { case loading, ready(OpenFile), unsupported(String), failed(String) }
 
-    @Observable final class Draft { var text = ""; var selection: TextSelection? }
-
-    private var text: String {
-        get { draft.text }
-        nonmutating set { (draft.text, savedText) = (newValue, newValue) }
-    }
-    private var isDirty: Bool { !draftPath.isEmpty && text != base }
-    private var draftName: String { (draftPath as NSString).lastPathComponent }
-    private var openKey: [String] { [model.repo?.fullName ?? "", model.branch ?? "", model.selectedPath ?? ""] }
+    private var file: OpenFile? { if case .ready(let file) = state { file } else { nil } }
+    private var fileName: String { ((model.selectedPath ?? "") as NSString).lastPathComponent }
+    private var openKey: [String] { [model.source, model.branch ?? "", model.selectedPath ?? ""] }
 
     var body: some View {
         content
             .task(id: openKey) { await load() }
+            .onDisappear { model.drafts.flush() }
+            .onChange(of: scenePhase) { if scenePhase != .active { model.drafts.flush() } }
             // With the keyboard up the system hides the title and Commit on scroll.
             .toolbarMinimizationBehavior(.never, for: .navigationBar)
             .toolbar {
-                if case .ready = state {
+                if let file {
                     ToolbarItem(placement: .primaryAction) {
-                        DictationButton(fileText: text) { draft.selection = text.insert(dictated: $0, at: draft.selection) }
+                        DictationButton(fileText: file.draft.text) {
+                            file.selection = text(of: file).wrappedValue.insert(dictated: $0, at: file.selection)
+                        }
                     }
                     ToolbarItem(placement: .primaryAction) {
-                        Button("Commit") { showCommit = true }.disabled(!isDirty)
+                        if model.folder != nil {
+                            Button("Save") { Task { await save() } }.disabled(!file.isDirty || isSaving)
+                        } else {
+                            Button("Commit") { showCommit = true }.disabled(!file.isDirty)
+                        }
+                    }
+                    ToolbarItem(placement: .secondaryAction) {
+                        Button("Discard Edits", systemImage: "trash", role: .destructive) { showDiscard = true }
+                            .disabled(!file.isDirty)
                     }
                 }
             }
             .sheet(isPresented: $showCommit, onDismiss: { if conflicted { conflicted = false; showConflict = true } }) {
-                CommitSheet(fileName: draftName, fileText: text, commit: commit)
+                CommitSheet(fileName: fileName, fileText: file?.draft.text ?? "", commit: commit)
             }
-            .alert("\(draftName) changed on GitHub", isPresented: $showConflict) {
-                Button("Reload from GitHub", role: .destructive) { Task { await fetch() } }
+            .alert("\(fileName) changed \(model.folder == nil ? "on GitHub" : "in the folder")", isPresented: $showConflict) {
+                Button(model.folder == nil ? "Reload from GitHub" : "Reload File", role: .destructive) { Task { await fetch() } }
                 Button("Keep My Edits", role: .cancel) {}
             } message: {
-                Text("Someone committed to this file after you opened it, so your commit was refused. Reloading gets their version and discards your edits.")
+                Text(model.folder == nil
+                    ? "Someone committed to this file after you opened it, so your commit was refused. Reloading gets their version and discards your edits."
+                    : "Another app changed or removed this file after you opened it, so your save was refused. Reloading gets that version and discards your edits.")
+            }
+            .alert("Couldn't save \(fileName)", isPresented: Binding(get: { saveError != nil }, set: { if !$0 { saveError = nil } })) {
+                Button("OK") {}
+            } message: {
+                Text(saveError ?? "")
+            }
+            .alert("Discard your edits to \(fileName)?", isPresented: $showDiscard) {
+                Button("Discard Edits", role: .destructive) { discard() }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("The file goes back to how it was when you opened it. You can't undo this.")
             }
     }
 
@@ -74,15 +84,24 @@ struct EditorView: View {
         switch state {
         case .loading:
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .ready:
-            TextEditor(text: Binding(get: { text }, set: { text = $0 }),
-                       selection: Binding(get: { draft.selection }, set: { draft.selection = $0 }))
+        case .ready(let file):
+            TextEditor(text: text(of: file), selection: Bindable(file).selection)
                 .font(.callout.monospaced())
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .scrollContentBackground(.hidden)
                 .padding(.leading)   // line up with the File view's margin instead of UITextView's few points
-                .background(Theme.felt)
+                .padding(.trailing, 1)   // off the edge, or it runs under Duo's side bar and typing scrolls it sideways
+                .id(ObjectIdentifier(file))   // a new text view per file, so Undo never brings back another file's text
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    if let error = model.drafts.writeError {
+                        Label("Your edits aren't saved on this phone. \(error)", systemImage: "exclamationmark.triangle")
+                            .font(.footnote)
+                            .padding()
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(.bar)
+                    }
+                }
         case .unsupported(let reason):
             ContentUnavailableView("Can't edit this file", systemImage: "doc.badge.ellipsis", description: Text(reason))
         case .failed(let message):
@@ -93,64 +112,127 @@ struct EditorView: View {
             } actions: {
                 Button("Retry") { Task { await fetch() } }
             }
-        case .otherDraft:
-            ContentUnavailableView {
-                Label("Unsaved edits", systemImage: "pencil")
-            } description: {
-                Text("\(draftPath) on \(draftBranch) has edits you haven't committed.")
-            } actions: {
-                if draftRepo == model.repo?.fullName && draftBranch == model.branch {
-                    Button("Back to \(draftName)") { model.selectedPath = draftPath }
-                } else {
-                    Text("Switch to \(draftBranch) to get back to them.")
-                }
-                Button("Discard Edits", role: .destructive) { Task { await fetch() } }
-            }
         }
+    }
+
+    private func text(of file: OpenFile) -> Binding<String> {
+        Binding(get: { file.draft.text }, set: {
+            guard $0 != file.draft.text else { return }
+            file.draft.text = $0
+            model.drafts.saveSoon(file.draft)
+        })
     }
 
     private func load() async {
-        guard model.selectedPath != nil else { return }
-        draft.text = savedText
-        switch Self.action(open: openKey, draft: [draftRepo, draftBranch, draftPath], dirty: isDirty) {
-        case .reuse: state = .ready
-        case .ask: state = .otherDraft
-        case .fetch: await fetch()
+        guard let path = model.selectedPath else { return }
+        migrate()
+        model.drafts.flush()
+        // A clean file from a folder is read again: another app, or iCloud, may have changed it.
+        if let open = model.drafts.open, model.folder == nil || open.isDirty, [open.draft.source, open.draft.branch, open.draft.path] == openKey {
+            state = .ready(open)
+        } else if let draft = model.drafts.draft(source: openKey[0], branch: openKey[1], path: path) {
+            show(draft)
+        } else {
+            await fetch()
         }
     }
 
-    /// Loads the open file from GitHub and makes it the draft, replacing any edits.
+    private func show(_ draft: Draft) {
+        let file = OpenFile(draft)
+        model.drafts.open = file
+        state = .ready(file)
+    }
+
+    private func migrate() {
+        guard !oldPath.isEmpty else { return }
+        if oldText != oldBase, model.drafts.draft(source: oldRepo, branch: oldBranch, path: oldPath) == nil {
+            model.drafts.save(Draft(source: oldRepo, branch: oldBranch, path: oldPath, text: oldText, base: oldBase, sha: oldSha))
+            guard model.drafts.writeError == nil else { return }
+        }
+        (oldPath, oldBase, oldText) = ("", "", "")
+    }
+
+    /// Loads the open file from GitHub, replacing any edits once it has arrived.
     private func fetch() async {
         guard let path = model.selectedPath else { return }
         let key = openKey
         state = .loading
         do {
             let file = try await model.loadFile(path)
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, key == openKey else { return }
             guard let loaded = file.text else {
                 state = .unsupported(file.encoding == "base64"
                     ? "This is a binary file."
                     : "This file is too large to edit here (\(file.size.formatted(.byteCount(style: .file)))).")
                 return
             }
-            (draftRepo, draftBranch, draftPath) = (key[0], key[1], key[2])
-            draft.selection = nil   // its indices belong to the old text
-            (sha, base, text) = (file.sha, loaded, loaded)
-            state = .ready
+            let draft = Draft(source: key[0], branch: key[1], path: path, text: loaded, base: loaded, sha: file.sha)
+            model.drafts.remove(draft)
+            show(draft)
         } catch {
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, key == openKey else { return }
             state = .failed(error.localizedDescription)
         }
     }
 
+    /// Goes back to the text as loaded, which works without a network.
+    private func discard() {
+        guard var draft = file?.draft else { return }
+        model.drafts.remove(draft)
+        draft.text = draft.base
+        show(draft)
+    }
+
     /// Called by CommitSheet. A conflict closes the sheet and offers a reload; other errors stay in the sheet.
     private func commit(_ message: String) async throws {
-        let sent = text
+        guard let file else { return }
+        let sent = file.draft.text
         do {
-            let result = try await model.commit(path: draftPath, text: sent, sha: sha, message: message)
-            (sha, base) = (result.content.sha, sent)
+            let result = try await model.commit(path: file.draft.path, text: sent, sha: file.draft.sha, message: message)
+            (file.draft.sha, file.draft.base) = (result.content.sha, sent)
+            model.drafts.save(file.draft)   // removes it, unless more was typed meanwhile
         } catch APIError.conflict {
             conflicted = true
+        } catch APIError.transport {
+            model.drafts.flush()
+            throw OfflineCommitError(saved: model.drafts.writeError == nil)
         }
     }
+
+    /// Writes the draft to its file in the open folder.
+    private func save() async {
+        guard let file, let folder = model.folder else { return }
+        isSaving = true
+        defer { isSaving = false }
+        let sent = file.draft.text
+        do {
+            file.draft.sha = try await folder.write(file.draft.path, text: sent, expecting: file.draft.sha)
+            file.draft.base = sent
+            model.drafts.save(file.draft)   // removes it, unless more was typed meanwhile
+        } catch APIError.conflict {
+            showConflict = true
+        } catch {
+            saveError = error.localizedDescription
+        }
+    }
+}
+
+private struct OfflineCommitError: LocalizedError {
+    let saved: Bool
+    var errorDescription: String? {
+        "GitHub can't be reached, so nothing was committed. " + (saved
+            ? "Your edits are saved on this phone. Commit again when you're back online."
+            : "Your edits aren't saved on this phone either, so keep the app open.")
+    }
+}
+
+/// The file being edited. A class because @State and storage can read back older text while keystrokes are
+/// still queued, and TextEditor then overwrites the newer ones. A reference always reads current.
+@Observable @MainActor
+final class OpenFile {
+    var draft: Draft
+    var selection: TextSelection?
+    var isDirty: Bool { draft.text != draft.base }
+
+    init(_ draft: Draft) { self.draft = draft }
 }

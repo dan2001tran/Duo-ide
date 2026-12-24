@@ -15,17 +15,16 @@ struct SignInView: View {
             Text(error ?? "Sign in to open your GitHub repositories.")
         } actions: {
             Button { Task { await signIn() } } label: {
-                // White on light brass fails contrast in dark mode; the brass label ink passes in both.
-                Text("Sign in with GitHub").foregroundStyle(Theme.onBrass)
+                // White fails contrast on the bright dark-mode accent; this ink passes in both.
+                Text("Sign in with GitHub").foregroundStyle(Theme.onAccent)
             }
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.borderedProminent)
                 .disabled(working)
+            Menu("Open Folder") { FolderMenuItems() }
         }
-        // The first screen already sits on a lid over the felt, like every specimen after it.
+        // The first screen already sits on a glass lid over the wash, like every specimen after it.
         .frame(maxWidth: 420, maxHeight: 360)
-        .background(Theme.lid, in: .rect(cornerRadius: 20))
-        .overlay { RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.hairline) }
-        .shadow(color: .black.opacity(0.3), radius: 24, y: 12)
+        .background { Color.clear.glassEffect(.regular.tint(Theme.lid), in: .rect(cornerRadius: 28)) }
         .padding(24)
     }
 
@@ -49,8 +48,34 @@ struct SignInView: View {
 
 struct SignOutButton: View {
     @Environment(AppModel.self) private var model
+    @State private var confirming = false
 
     var body: some View {
-        Button("Sign Out", systemImage: "rectangle.portrait.and.arrow.right") { model.signOut() }
+        Button("Sign Out", systemImage: "rectangle.portrait.and.arrow.right") {
+            model.drafts.flush()
+            if model.githubDrafts.isEmpty { model.signOut() } else { confirming = true }
+        }
+        .alert("Sign out and delete your drafts?", isPresented: $confirming) {
+            Button("Delete Drafts and Sign Out", role: .destructive) {
+                model.deleteGitHubDrafts()
+                model.signOut()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            let count = model.githubDrafts.count
+            Text("\(count) \(count == 1 ? "file has" : "files have") edits you haven't committed. You can't undo this.")
+        }
+    }
+}
+
+/// Recent local folders, then the system picker, which RootView presents.
+struct FolderMenuItems: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        ForEach(LocalFolder.recents()) { folder in
+            Button(folder.name, systemImage: "folder") { Task { await model.open(folder) } }
+        }
+        Button("Choose Folder…", systemImage: "folder.badge.plus") { model.isPickingFolder = true }
     }
 }

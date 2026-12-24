@@ -1,39 +1,37 @@
 import SwiftUI
 import UIKit
 
-/// Specimen Vitrine: a felt ground, specimens lifted on lids, brass for the tint.
-/// Neutrals come from one tonal ramp per appearance; green and red stay reserved for added and removed.
+/// Liquid Glass: a soft wash of colour behind everything, glass on top of it, one clear blue for the tint.
+/// Neutrals stay cool and quiet; green and red stay reserved for added and removed.
 enum Theme {
-    /// Deepest felt: the sidebar.
-    static let feltDeep = dynamic(light: 0xE4DDCE, dark: 0x0F1424, contrastLight: 0xD8CFBC, contrastDark: 0x090C17)
-    /// Felt under the code.
-    static let felt = dynamic(light: 0xEEE8DC, dark: 0x141B2E, contrastLight: 0xE6DECE, contrastDark: 0x0E1322)
-    /// The lid a specimen sits on: one ramp step off the felt.
-    static let lid = dynamic(light: 0xFAF7F0, dark: 0x1E2740, contrastLight: 0xFFFFFF, contrastDark: 0x2C3858)
-    /// A lid behind the focused one: one step back toward the felt.
-    static let lidDimmed = dynamic(light: 0xF5F1E8, dark: 0x1A2238)
-    /// The bright top edge of a lid's glass.
-    static let glint = dynamic(light: 0xFFFFFF, dark: 0xE9E4D8, lightAlpha: 0.9, darkAlpha: 0.22)
+    /// The wash behind the whole app. Glass only looks like glass when there is colour behind it to bend.
+    static let backdrop = LinearGradient(colors: [
+        dynamic(light: 0xD3E6FF, dark: 0x081A38, contrastLight: 0xE6F0FF, contrastDark: 0x030913),
+        dynamic(light: 0xF1F5FC, dark: 0x020408, contrastLight: 0xFFFFFF, contrastDark: 0x000000),
+        dynamic(light: 0xCDEFF0, dark: 0x042029, contrastLight: 0xE4F6F7, contrastDark: 0x020D10),
+    ], startPoint: .topLeading, endPoint: .bottomTrailing)
+    /// Tint inside the focused lid's glass: enough body to keep code readable, thin enough to let the wash through.
+    static let lid = dynamic(light: 0xFFFFFF, dark: 0x05080F, lightAlpha: 0.25, darkAlpha: 0.6)
+    /// A faint pane with no glass of its own: lids behind the focused one, and the closed file list.
+    static let lidDimmed = dynamic(light: 0xFFFFFF, dark: 0xFFFFFF, lightAlpha: 0.4, darkAlpha: 0.06)
     /// Accession tag band on top of a lid.
-    static let tag = dynamic(light: 0xF2EDE2, dark: 0x252F4C, contrastLight: 0xE6DCC8, contrastDark: 0x384670)
+    static let tag = dynamic(light: 0x0A4FA8, dark: 0xBFDCFF, lightAlpha: 0.07, darkAlpha: 0.1)
     /// The single hairline every divider and lid edge uses.
-    static let hairline = dynamic(light: 0x1B2233, dark: 0xE9E4D8, lightAlpha: 0.14, darkAlpha: 0.16)
-    /// Brass: the app tint and the changed-file mark.
-    static let brass = dynamic(light: 0x8C6A24, dark: 0xC9A55A)
-    /// Brass for text: the darker step keeps small type above 4.5:1 on linen.
-    static let brassText = dynamic(light: 0x6B4F14, dark: 0xC9A55A)
-    /// Added and removed as text. System green and red stay for bands and the rail; on linen they are too light to read.
-    static let addedInk = dynamic(light: 0x1B6E2F, dark: 0x30D158)
-    static let removedInk = dynamic(light: 0xB3261E, dark: 0xFF6961)
-    /// Ink on a brass label.
-    static let onBrass = dynamic(light: 0xFAF7F0, dark: 0x141B2E)
+    static let hairline = dynamic(light: 0x0B2A55, dark: 0xDCEBFF, lightAlpha: 0.13, darkAlpha: 0.18)
+    /// The app tint and the changed-file mark; dark enough in light mode to double as small text.
+    static let accent = dynamic(light: 0x0059C2, dark: 0x6CB8FF, contrastLight: 0x00418F, contrastDark: 0x9BD0FF)
+    /// Added and removed as text. System green and red stay for bands and the rail; on light glass they are too light to read.
+    static let addedInk = dynamic(light: 0x17692B, dark: 0x30D158)
+    static let removedInk = dynamic(light: 0xB3261E, dark: 0xFF7A72)
+    /// Ink on an accent fill.
+    static let onAccent = dynamic(light: 0xFFFFFF, dark: 0x04142B)
 
-    /// `contrastLight`/`contrastDark` replace the ramp step under Increase Contrast, so felt, lid and tag sit further apart.
+    /// `contrastLight`/`contrastDark` replace the ramp step under Increase Contrast, so the wash flattens and text gains contrast.
     private static func dynamic(light: UInt32, dark: UInt32, lightAlpha: CGFloat = 1, darkAlpha: CGFloat = 1,
                                 contrastLight: UInt32? = nil, contrastDark: UInt32? = nil) -> Color {
         Color(UIColor { traits in
             let high = traits.accessibilityContrast == .high
-            // Increase Contrast: translucent hairlines and glints double in strength.
+            // Increase Contrast: translucent tokens double in strength, which also makes lids nearly solid.
             let boost: CGFloat = high ? 2.2 : 1
             return traits.userInterfaceStyle == .dark
                 ? color(high ? contrastDark ?? dark : dark, min(darkAlpha * boost, 1))

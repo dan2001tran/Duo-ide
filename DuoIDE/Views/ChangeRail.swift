@@ -34,7 +34,6 @@ struct ChangeRail: View {
                 draw(removed, .red, leading: true)
                 draw(added, .green, leading: false)
             }
-            .background(Theme.feltDeep)
             .overlay(alignment: .leading) { Rectangle().fill(Theme.hairline).frame(width: 1) }   // the one hairline; keeps the strip distinct from a toolbar column beside it
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0).onChanged { value in

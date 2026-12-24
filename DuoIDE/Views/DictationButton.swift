@@ -5,6 +5,8 @@ import SwiftUI
 struct DictationButton: View {
     /// The open file's text; its identifiers go along as spelling hints.
     let fileText: String
+    /// In a form, the whole row takes the tap, not only the words.
+    var fillsRow = false
     let insert: (String) -> Void
 
     @Environment(AppModel.self) private var model
@@ -25,12 +27,16 @@ struct DictationButton: View {
         Menu {
             Button("OpenAI Key", systemImage: "key") { editingKey = true }
         } label: {
-            switch phase {
-            case .idle: Label("Dictate", systemImage: "mic")
-            case .starting: Label("Starting", systemImage: "mic")
-            case .recording: Label("Stop Recording", systemImage: "stop.circle.fill")
-            case .transcribing: Label("Transcribing", systemImage: "waveform")
+            Group {
+                switch phase {
+                case .idle: Label("Dictate", systemImage: "mic")
+                case .starting: Label("Starting", systemImage: "mic")
+                case .recording: Label("Stop Recording", systemImage: "stop.circle.fill")
+                case .transcribing: Label("Transcribing", systemImage: "waveform")
+                }
             }
+            .frame(maxWidth: fillsRow ? .infinity : nil, alignment: .leading)
+            .contentShape(.rect)
         } primaryAction: {
             tap()
         }

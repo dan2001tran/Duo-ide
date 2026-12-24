@@ -27,7 +27,6 @@ struct DiffView: View {
                                        description: Text("The file is binary, or its diff is too large for GitHub to send."))
             }
         }
-        .background(Theme.felt)
     }
 }
 
@@ -111,7 +110,6 @@ private struct PatchView: View {
             }
         }
         .font(.callout.monospaced())   // same size as the File view, so switching modes doesn't jump
-        .background(Theme.felt)
         .task(id: colorScheme) { await highlight() }
     }
 
@@ -150,14 +148,12 @@ private struct Specimen<RowView: View>: View {
     let wrap: Bool
     let lifted: Bool
     @ViewBuilder let row: (Int) -> RowView
-    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         let header = lines[range.lowerBound].kind == .hunk ? range.lowerBound : nil
         let body = header.map { ($0 + 1)..<range.upperBound } ?? range
         let added = body.filter { lines[$0].kind == .added }.count
         let removed = body.filter { lines[$0].kind == .removed }.count
-        let dark = colorScheme == .dark
         VStack(alignment: .leading, spacing: 0) {
             tag(header.map { lines[$0].text } ?? "", added: added, removed: removed)
                 .id(header.map(jumpID) ?? "tag \(number)")   // the rail can land on the header row
@@ -175,16 +171,13 @@ private struct Specimen<RowView: View>: View {
             }
             Spacer().frame(height: 6)
         }
-        .background(lifted ? Theme.lid : Theme.lidDimmed, in: .rect(cornerRadius: 14))
-        .overlay {
-            // The glass top: a bright edge that fades down the lid, over the hairline. Only the focused lid catches it.
-            RoundedRectangle(cornerRadius: 14)
-                .strokeBorder(LinearGradient(colors: [Theme.glint.opacity(lifted ? 1 : 0), .clear], startPoint: .top, endPoint: .center))
+        .clipShape(.rect(cornerRadius: 20))
+        .overlay { RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.hairline) }
+        // Glass sits behind the code, not on it, so the text keeps its own colours. It brings its own edge light and shadow.
+        .background {
+            RoundedRectangle(cornerRadius: 20).fill(lifted ? .clear : Theme.lidDimmed)
+                .glassEffect(lifted ? .regular.tint(Theme.lid) : .identity, in: .rect(cornerRadius: 20))
         }
-        .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.hairline) }
-        .clipShape(.rect(cornerRadius: 14))
-        // Dark felt swallows a light shadow, so dark mode casts a deeper, wider one.
-        .shadow(color: .black.opacity(lifted ? (dark ? 0.6 : 0.22) : 0), radius: dark ? 24 : 14, y: dark ? 12 : 8)
         .opacity(lifted ? 1 : 0.55)
     }
 
@@ -196,9 +189,9 @@ private struct Specimen<RowView: View>: View {
         let badge = HStack(spacing: 10) {
             Text("Nº \(number)")
                 .font(.caption.monospacedDigit().weight(.bold))
-                .foregroundStyle(Theme.onBrass)
+                .foregroundStyle(Theme.onAccent)
                 .padding(.horizontal, 7).padding(.vertical, 2)
-                .background(Theme.brass, in: .rect(cornerRadius: 4))
+                .background(Theme.accent, in: .capsule)
             // Counts sit right after the number, the part of the tag that matters most.
             if added > 0 { Text("+\(added)").foregroundStyle(Theme.addedInk) }
             if removed > 0 { Text("−\(removed)").foregroundStyle(Theme.removedInk) }

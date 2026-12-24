@@ -4,7 +4,8 @@ import Foundation
 /// Launch with `-fixtures` to answer every GitHub call from the canned repo below, for screenshots
 /// without a sign-in. `-fixturePath <path>` and `-fixtureMode file|diff|edit` pick what opens.
 /// Commits always answer 409, so the conflict state can be seen too. Dictation answers "dictatedText",
-/// or a rejected key when the saved key is the word "rejected".
+/// or a rejected key when the saved key is the word "rejected". Add `-fixturesOffline` to fail every call
+/// as if there were no network; run once without it first, so there is a saved copy to show.
 final class FixtureProtocol: URLProtocol {
     static func session() -> URLSession {
         let config = URLSessionConfiguration.ephemeral
@@ -17,6 +18,10 @@ final class FixtureProtocol: URLProtocol {
     override func stopLoading() {}
 
     override func startLoading() {
+        if CommandLine.arguments.contains("-fixturesOffline") {
+            client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+            return
+        }
         let (status, body) = Self.answer(request)
         client?.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!,
                             cacheStoragePolicy: .notAllowed)

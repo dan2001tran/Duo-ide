@@ -3,16 +3,54 @@ import SwiftUI
 /// Sidebar plus detail on the open Duo; the split view collapses to one column when closed.
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    /// The split view is one column. Read here because a sidebar column always calls itself compact.
+    private var closed: Bool { sizeClass == .compact }
+    /// Open, one wash runs behind both clear columns; closed, the columns are a stack and each page carries it.
+    private var page: AnyShapeStyle { closed ? AnyShapeStyle(Theme.backdrop) : AnyShapeStyle(.clear) }
     // Room for a nested file name plus its +/- counts; grows with Dynamic Type, not with the device.
     @ScaledMetric private var sidebarWidth = 260
     // Half-open: the leading edge of a vertical fold, so the tree fills the left page and code the right.
     @State private var foldX: CGFloat?
 
+    @State private var pickError: String?
+
     var body: some View {
-        if model.isSignedIn {
+        shell
+            // Here because both the sign-in screen and the tree open it, and either can go away while it is up.
+            .fileImporter(isPresented: Bindable(model).isPickingFolder, allowedContentTypes: [.folder]) { result in
+                do {
+                    let folder = try LocalFolder.remember(LocalFolder(picked: result.get()))
+                    Task { await model.open(folder) }
+                } catch {
+                    pickError = error.localizedDescription
+                }
+            }
+            .alert("Couldn't open the folder", isPresented: Binding(get: { pickError != nil }, set: { if !$0 { pickError = nil } })) {
+                Button("OK") {}
+            } message: {
+                Text(pickError ?? "")
+            }
+    }
+
+    @ViewBuilder private var shell: some View {
+        if model.isSignedIn || model.folder != nil {
             NavigationSplitView {
-                FileTreeView()
-                    .toolbar { SignOutButton() }
+                FileTreeView(closed: closed)
+                    .toolbar {
+                        ToolbarItem {
+                            if model.isSignedIn { SignOutButton() } else {
+                                Button("Close Folder", systemImage: "xmark") { model.closeFolder() }
+                            }
+                        }
+                        // The tree's own subtitle is the branch, so the note sits in the bottom bar here.
+                        if model.isOffline {
+                            ToolbarItem(placement: .bottomBar) {
+                                Text(offlineNote).font(.footnote).fixedSize()
+                            }
+                        }
+                    }
+                    .containerBackground(page, for: .navigation)
                     .navigationSplitViewColumnWidth(min: foldX ?? sidebarWidth * 0.75, ideal: foldX ?? sidebarWidth, max: foldX ?? sidebarWidth * 1.3)
             } detail: {
                 // When the fold is active (half-open), keep code on the larger side of it, never across it.
@@ -22,7 +60,8 @@ struct RootView: View {
                         .frame(width: area.width, height: area.height)
                         .offset(x: area.minX, y: area.minY)
                 }
-                    .background(Theme.felt)
+                    .containerBackground(page, for: .navigation)
+                    .containerBackground(Theme.backdrop, for: .navigationSplitView)
                     // The detail owns the title so every mode shows the open file's name.
                     .navigationTitle(model.selectedPath.map { ($0 as NSString).lastPathComponent } ?? "")
                     .navigationBarTitleDisplayMode(.inline)
@@ -32,7 +71,7 @@ struct RootView: View {
                             ToolbarItem(placement: .bottomBar) {
                                 Picker("View", selection: Bindable(model).mode) {
                                     Text("File").tag(ViewMode.file)
-                                    Text("Diff").tag(ViewMode.diff)
+                                    if model.folder == nil { Text("Diff").tag(ViewMode.diff) }
                                     Text("Edit").tag(ViewMode.edit)
                                 }
                                 .pickerStyle(.segmented)
@@ -45,7 +84,7 @@ struct RootView: View {
                 geo.reservedRegions(kind: .division).map(\.frame).first { $0.height > $0.width }?.minX
             } action: { foldX = $0 }
             .task { await model.loadRepos() }
-            .tint(Theme.brass)
+            .tint(Theme.accent)
         } else {
             // The sign-in lid stays on one side of a half-open fold, like the code does.
             GeometryReader { geo in
@@ -54,8 +93,8 @@ struct RootView: View {
                     .frame(width: area.width, height: area.height)
                     .offset(x: area.minX, y: area.minY)
             }
-                .tint(Theme.brass)
-                .background(Theme.felt)
+                .tint(Theme.accent)
+                .background(Theme.backdrop, ignoresSafeAreaEdges: .all)
         }
     }
 
@@ -72,12 +111,19 @@ struct RootView: View {
         return sides.max { $0.width * $0.height < $1.width * $1.height }!
     }
 
+    private let offlineNote = "Offline, saved copy"
+
     /// "Sources/Auth · +14 −3": where the open file lives and how much the agent changed in it.
     private var subtitle: String {
         guard let path = model.selectedPath else { return "" }
         let folder = (path as NSString).deletingLastPathComponent
         let counts = model.change(for: path).map { "+\($0.additions) −\($0.deletions)" }
-        return [folder.isEmpty ? nil : folder, counts].compactMap { $0 }.joined(separator: " · ")
+        return [model.isOffline ? offlineNote : nil, folder.isEmpty ? nil : folder, counts].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// A draft of a file since deleted on the branch still opens, so it can be read, copied or discarded.
+    private var hasDraft: Bool {
+        model.drafts.draft(source: model.source, branch: model.branch ?? "", path: model.selectedPath ?? "") != nil
     }
 
     @ViewBuilder private var detail: some View {
@@ -92,7 +138,7 @@ struct RootView: View {
                 ContentUnavailableView("No changes in this file", systemImage: "checkmark",
                                        description: Text("This file is the same as on the default branch."))
             }
-        case _ where change?.status == "removed":
+        case _ where change?.status == "removed" && !(model.mode == .edit && hasDraft):
             // The file is gone from the branch, so there is nothing to load; its diff still shows what went.
             ContentUnavailableView {
                 Label("Deleted on this branch", systemImage: "trash")
