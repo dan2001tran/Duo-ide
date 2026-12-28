@@ -1,101 +1,91 @@
-import CryptoKit
 import Foundation
 
-/// One GitHub OAuth web-flow sign-in with PKCE. Make a new value for each attempt so
-/// `state` and `verifier` are never reused. The browser part runs in SignInView through
-/// SwiftUI's `webAuthenticationSession` (ASWebAuthenticationSession).
-// shortcut: client secret ships inside the app, move the code exchange to a small server before distributing beyond Dan's own phone
+/// GitHub OAuth device flow: the app shows a short code, the user enters it on github.com, and the app
+/// polls until GitHub hands over a token. It needs only the public client ID, so no secret ships in the app.
 struct GitHubAuth: Sendable {
-    static let callbackScheme = "duoide"
-    static let redirectURI = "duoide://oauth"
-
     let clientID: String
-    let clientSecret: String
-    var state = Self.randomString()
-    var verifier = Self.randomString()
+    var session: URLSession = .shared
+    /// Tests replace this so polling doesn't really wait.
+    var sleep: @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
 
-    /// Reads the IDs that Secrets.xcconfig puts into Info.plist; nil until Dan fills them in.
-    static func fromBundle(_ bundle: Bundle = .main) -> GitHubAuth? {
-        guard let id = bundle.object(forInfoDictionaryKey: "GitHubClientID") as? String, !id.isEmpty,
-              let secret = bundle.object(forInfoDictionaryKey: "GitHubClientSecret") as? String, !secret.isEmpty
-        else { return nil }
-        return GitHubAuth(clientID: id, clientSecret: secret)
+    /// Reads the ID that Secrets.xcconfig puts into Info.plist.
+    static func fromBundle(_ bundle: Bundle = .main) throws -> GitHubAuth {
+        try GitHubAuth(infoValue: bundle.object(forInfoDictionaryKey: "GitHubClientID"))
     }
 
-    var authorizeURL: URL {
-        var c = URLComponents(string: "https://github.com/login/oauth/authorize")!
-        c.queryItems = [
-            URLQueryItem(name: "client_id", value: clientID),
-            URLQueryItem(name: "redirect_uri", value: Self.redirectURI),
-            URLQueryItem(name: "scope", value: "repo"),
-            URLQueryItem(name: "state", value: state),
-            URLQueryItem(name: "code_challenge", value: Self.challenge(for: verifier)),
-            URLQueryItem(name: "code_challenge_method", value: "S256"),
-        ]
-        return c.url!
+    init(clientID: String, session: URLSession = .shared) {
+        self.clientID = clientID
+        self.session = session
     }
 
-    /// Pulls the code out of `duoide://oauth?code=…&state=…`, refusing a state we didn't send.
-    func code(from callback: URL) throws -> String {
-        let items = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems ?? []
-        func value(_ name: String) -> String? { items.first { $0.name == name }?.value }
-        guard value("state") == state else { throw AuthError.stateMismatch }
-        // GitHub form-encodes the description, so "+" means a space.
-        if let error = value("error") { throw AuthError.github(value("error_description")?.replacingOccurrences(of: "+", with: " ") ?? error) }
-        guard let code = value("code"), !code.isEmpty else { throw AuthError.github("GitHub sent no code.") }
-        return code
+    init(infoValue: Any?) throws {
+        guard let id = infoValue as? String, !id.isEmpty else { throw AuthError.notConfigured }
+        self.init(clientID: id)
     }
 
-    func token(for code: String, session: URLSession = .shared) async throws -> String {
-        var req = URLRequest(url: URL(string: "https://github.com/login/oauth/access_token")!)
+    func requestDeviceCode() async throws -> DeviceCode {
+        let data: Data
+        do {
+            data = try await post("https://github.com/login/device/code", ["client_id": clientID, "scope": "repo"])
+        } catch { throw APIError.transport(error) }
+        if let code = try? GitHubClient.decoder.decode(DeviceCode.self, from: data) { return code }
+        let failure = try? GitHubClient.decoder.decode(TokenResponse.self, from: data)
+        throw AuthError.github(failure?.errorDescription ?? failure?.error ?? "GitHub sent no code. Try again later.")
+    }
+
+    /// Polls until the user approves or refuses the code, or it runs out. Cancel the task to stop.
+    func token(for code: DeviceCode) async throws -> String {
+        let deadline = ContinuousClock.now + .seconds(code.expiresIn)
+        var interval = code.interval
+        while ContinuousClock.now < deadline {
+            try await sleep(.seconds(interval))
+            // The user is in the browser now, so iOS may suspend the app and drop a request. Ask again next time round.
+            guard let data = try? await post("https://github.com/login/oauth/access_token", [
+                "client_id": clientID,
+                "device_code": code.deviceCode,
+                "grant_type": "urn:ietf:params:oauth:grant-type:device_code",
+            ]), let reply = try? GitHubClient.decoder.decode(TokenResponse.self, from: data) else {
+                try Task.checkCancellation()
+                continue
+            }
+            try Task.checkCancellation()
+            if let token = reply.accessToken { return token }
+            switch reply.error {
+            case "authorization_pending": continue
+            case "slow_down": interval += 5
+            case "expired_token": throw AuthError.expired
+            case "access_denied": throw AuthError.denied
+            default: throw AuthError.github(reply.errorDescription ?? reply.error ?? "GitHub sent no token.")
+            }
+        }
+        throw AuthError.expired
+    }
+
+    private func post(_ url: String, _ fields: KeyValuePairs<String, String>) async throws -> Data {
+        var req = URLRequest(url: URL(string: url)!)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         var form = URLComponents()
-        form.queryItems = [
-            URLQueryItem(name: "client_id", value: clientID),
-            URLQueryItem(name: "client_secret", value: clientSecret),
-            URLQueryItem(name: "code", value: code),
-            URLQueryItem(name: "redirect_uri", value: Self.redirectURI),
-            URLQueryItem(name: "code_verifier", value: verifier),
-        ]
+        form.queryItems = fields.map { URLQueryItem(name: $0.key, value: $0.value) }
         req.httpBody = Data((form.percentEncodedQuery ?? "").utf8)
-        let data: Data
-        do { (data, _) = try await session.data(for: req) } catch { throw APIError.transport(error) }
-        let response = try GitHubClient.decoder.decode(TokenResponse.self, from: data)
-        guard let token = response.accessToken else {
-            throw AuthError.github(response.errorDescription ?? response.error ?? "GitHub sent no token.")
-        }
-        return token
-    }
-
-    /// S256: base64url(SHA256(verifier)) without padding.
-    static func challenge(for verifier: String) -> String {
-        base64URL(Data(SHA256.hash(data: Data(verifier.utf8))))
-    }
-
-    /// 32 random bytes as base64url: 43 characters, valid as both state and PKCE verifier.
-    static func randomString() -> String {
-        base64URL(Data(SymmetricKey(size: .bits256).withUnsafeBytes { Array($0) }))
-    }
-
-    private static func base64URL(_ data: Data) -> String {
-        data.base64EncodedString()
-            .replacingOccurrences(of: "+", with: "-")
-            .replacingOccurrences(of: "/", with: "_")
-            .replacingOccurrences(of: "=", with: "")
+        return try await session.data(for: req).0
     }
 }
 
 enum AuthError: LocalizedError, Equatable {
     case notConfigured
-    case stateMismatch
+    case expired
+    case denied
+    case tokenRejected
     case github(String)
 
     var errorDescription: String? {
         switch self {
-        case .notConfigured: "Add the GitHub OAuth app's client ID and secret to Secrets.xcconfig and rebuild."
-        case .stateMismatch: "The sign-in reply didn't match this request. Try again."
+        case .notConfigured: "GitHub sign-in isn't set up in this build. You can still open a local folder."
+        case .expired: "The code ran out before it was used. Sign in again to get a new one."
+        case .denied: "The sign-in was cancelled on GitHub."
+        case .tokenRejected: "GitHub didn't accept this token. Check that you copied all of it and that it hasn't expired."
         case .github(let message): "GitHub sign-in failed: \(message)"
         }
     }

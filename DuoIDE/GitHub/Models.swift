@@ -71,6 +71,20 @@ struct CommitResult: Codable, Sendable {
     let content: Content          // the file's new blob sha, for the next edit
 }
 
+/// GET /user
+struct User: Codable, Sendable {
+    let login: String
+}
+
+/// POST https://github.com/login/device/code with Accept: application/json
+struct DeviceCode: Codable, Sendable {
+    let deviceCode: String
+    let userCode: String          // what the user types on GitHub, like "WDJB-MJHT"
+    let verificationUri: URL
+    let expiresIn: Int            // seconds
+    let interval: Int             // seconds to wait between polls
+}
+
 /// POST https://github.com/login/oauth/access_token with Accept: application/json
 struct TokenResponse: Codable, Sendable {
     let accessToken: String?

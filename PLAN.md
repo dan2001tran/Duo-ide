@@ -5,7 +5,7 @@ A native SwiftUI app for iPhone Duo that opens a GitHub repo as a file tree, sho
 ## How it runs
 
 - **Code source:** GitHub REST API over `URLSession`. No git on the device, no server.
-- **Sign-in:** "Sign in with GitHub" opens GitHub's login page in the system browser sheet (`ASWebAuthenticationSession`) and redirects back to the app at `duoide://oauth`. The app exchanges the returned code for a token (with PKCE) and stores it in the Keychain.
+- **Sign-in:** "Sign in with GitHub" uses GitHub's OAuth device flow: the app shows a short code, Dan enters it on github.com, and the app polls for the token and stores it in the Keychain. Only the public client ID ships in the app, never a client secret (changed 2026-12-28 for TestFlight). A pasted personal access token works too.
 - **Review:** the app compares the chosen branch with the repo's default branch. Changed files are marked in the tree and open as a diff.
 - **Editing:** edit one file, write a commit message, commit straight to the current branch through the GitHub contents API.
 - **Mac:** builds and tests run on the MacBook with `xcodebuild` and the "iPhone Duo" simulator. Installing on the real phone is Dan's step in Xcode.
@@ -44,13 +44,12 @@ Order: T0, then T1, then T2 to T5 in parallel, then T6, then T7. Each parallel t
 ### T1 GitHub client and browser sign-in (after T0, alone)
 - `GitHub/GitHubClient.swift`: list repos, list branches, recursive tree for a branch, file contents, compare branch with default branch (changed files and patches), update a file (commit).
 - `GitHub/Models.swift`: `Codable` types for those responses.
-- `GitHub/GitHubAuth.swift`: GitHub OAuth web flow with PKCE through `ASWebAuthenticationSession`, callback `duoide://oauth`, scope `repo`. Check the `state` value on return. Read the current GitHub docs before writing it.
+- `GitHub/GitHubAuth.swift`: GitHub OAuth device flow, scope `repo` (was the web flow with PKCE until 2026-12-28). Read the current GitHub docs before writing it.
 - `Keychain.swift` and `Views/SignInView.swift` (one "Sign in with GitHub" button, plus sign out). Look at `Ai-Macro-Tracker/ios/MacroTracker/Keychain.swift` and `APIError.swift` first and copy the pattern.
-- Client ID and client secret come from `Secrets.xcconfig`, which is gitignored; commit `Secrets.example.xcconfig` with empty values. GitHub requires the secret for this flow even in native apps and says to ship it with PKCE.
-- `// shortcut: client secret ships inside the app, move the code exchange to a small server before distributing beyond Dan's own phone`.
-- Dan's step before T1 can be tested: register a GitHub OAuth app with callback `duoide://oauth` and put its client ID and secret in `Secrets.xcconfig`. Agents never create the app or handle the secret or Dan's password.
-- Tests: decode saved JSON fixtures for each response; build the authorise URL and parse the callback URL.
-- Done: Dan signs in through the browser sheet and the app lists his repos.
+- The client ID comes from `Secrets.xcconfig`, which is gitignored; commit `Secrets.example.xcconfig` with an empty value. There is no client secret.
+- Dan's step before T1 can be tested: register a GitHub OAuth app with "Enable Device Flow" ticked and put its client ID in `Secrets.xcconfig`. Agents never create the app or handle Dan's password.
+- Tests: decode saved JSON fixtures for each response; request a device code and poll for the token.
+- Done: Dan signs in with a code on github.com and the app lists his repos.
 
 ### T2 File tree (parallel)
 - Owns `Views/FileTreeView.swift`.

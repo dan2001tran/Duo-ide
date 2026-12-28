@@ -1,47 +1,42 @@
-import AuthenticationServices
 import SwiftUI
 
-/// Signed-out screen: one "Sign in with GitHub" button that opens GitHub in the browser sheet.
+/// Signed-out screen: one "Sign in with GitHub" button that shows a code to enter on GitHub.
 struct SignInView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.webAuthenticationSession) private var webAuth
-    @State private var error: String?
-    @State private var working = false
+    @State private var message: String?
+    @State private var attempt: Task<Void, Never>?
 
     var body: some View {
         ContentUnavailableView {
             Label("Duo IDE", systemImage: "chevron.left.forwardslash.chevron.right")
         } description: {
-            Text(error ?? "Sign in to open your GitHub repositories.")
+            Text(message ?? "Sign in to open your GitHub repositories.")
         } actions: {
-            Button { Task { await signIn() } } label: {
+            Button { attempt = Task { await signIn() } } label: {
                 // White fails contrast on the bright dark-mode accent; this ink passes in both.
                 Text("Sign in with GitHub").foregroundStyle(Theme.onAccent)
             }
                 .buttonStyle(.borderedProminent)
-                .disabled(working)
+                .disabled(attempt != nil)
             Menu("Open Folder") { FolderMenuItems() }
         }
         // The first screen already sits on a glass lid over the wash, like every specimen after it.
         .frame(maxWidth: 420, maxHeight: 360)
         .background { Color.clear.glassEffect(.regular.tint(Theme.lid), in: .rect(cornerRadius: 28)) }
         .padding(24)
+        .onDisappear { attempt?.cancel() }
     }
 
     private func signIn() async {
-        guard let auth = GitHubAuth.fromBundle() else { error = AuthError.notConfigured.localizedDescription; return }
-        working = true
-        defer { working = false }
+        defer { attempt = nil }
         do {
-            let callback = try await webAuth.authenticate(using: auth.authorizeURL,
-                                                          callback: .customScheme(GitHubAuth.callbackScheme),
-                                                          additionalHeaderFields: [:])
-            model.signIn(token: try await auth.token(for: try auth.code(from: callback)))
-            error = nil
-        } catch ASWebAuthenticationSessionError.canceledLogin {
-            // Dan closed the sheet; stay quiet.
+            let auth = try GitHubAuth.fromBundle()
+            let code = try await auth.requestDeviceCode()
+            // shortcut: the code is plain text here, replace with the code panel once Dan approves the mockups
+            message = "Enter \(code.userCode) at \(code.verificationUri.absoluteString)"
+            model.signIn(token: try await auth.token(for: code))
         } catch {
-            self.error = error.localizedDescription
+            message = error.localizedDescription
         }
     }
 }
