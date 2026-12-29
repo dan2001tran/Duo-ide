@@ -53,6 +53,18 @@ final class AppModel {
         client = GitHubClient(token: token)
     }
 
+    /// Signs in with a personal access token, once GitHub confirms it works.
+    func signIn(pastedToken: String, session: URLSession = .shared) async throws {
+        let token = pastedToken.trimmingCharacters(in: .whitespacesAndNewlines)
+        do {
+            _ = try await GitHubClient(token: token, session: session).user()
+        } catch APIError.unauthorized {
+            throw AuthError.tokenRejected
+        }
+        try Task.checkCancellation()
+        signIn(token: token)
+    }
+
     /// Also runs when GitHub rejects the token, so it keeps drafts; only the Sign Out button deletes those.
     func signOut() {
         Keychain.set(tokenKey, "")

@@ -6,6 +6,8 @@ import Foundation
 /// Commits always answer 409, so the conflict state can be seen too. Dictation answers "dictatedText",
 /// or a rejected key when the saved key is the word "rejected". Add `-fixturesOffline` to fail every call
 /// as if there were no network; run once without it first, so there is a saved copy to show.
+/// `-fixtureSignIn` keeps the app signed out with a canned GitHub code that is never approved, and rejects
+/// the token "rejected". `-fixtureNoClientID` shows the sign-in screen of a build without a client ID.
 final class FixtureProtocol: URLProtocol {
     static func session() -> URLSession {
         let config = URLSessionConfiguration.ephemeral
@@ -39,6 +41,14 @@ final class FixtureProtocol: URLProtocol {
         if request.url!.host() == "api.openai.com" {
             let rejected = request.value(forHTTPHeaderField: "Authorization") == "Bearer rejected"
             return rejected ? (401, Data()) : ok(["text": "dictatedText"])
+        }
+        if path == "/login/device/code" {
+            return ok(DeviceCode(deviceCode: "device", userCode: "WDJB-MJHT", verificationUri: URL(string: "https://github.com/login/device")!,
+                                 expiresIn: 900, interval: 5))
+        }
+        if path == "/login/oauth/access_token" { return ok(["error": "authorization_pending"]) }
+        if path == "/user" {
+            return request.value(forHTTPHeaderField: "Authorization") == "Bearer rejected" ? (401, Data()) : ok(User(login: "octocat"))
         }
         if request.httpMethod == "PUT" { return (409, Data()) }
         if path == "/user/repos" { return ok([repo]) }

@@ -250,7 +250,11 @@ Callout monospaced, inset 12pt. Added and removed rows banded in system green an
 `List` with hidden content background: system sidebar glass tinted `lid` when open, `lid-dimmed` rows over the wash when closed. Section header is the change summary ("N changed +a −r"). Files and folders the agent touched get a filled accent symbol; untouched ones stay secondary and outlined. Changed files show trailing counts in the ink steps. A file with a draft shows an accent pencil, and the header counts them ("2 drafts"). Repo, Open Folder, branch and "Changed only" live in one toolbar filter menu. A local folder has no change marks: title is the folder, subtitle "Local folder", and the mode control is File and Edit only. Offline, an "Offline, saved copy" note sits in the closed tree's bottom bar and in the open file's subtitle.
 
 ### Sign-in
-`ContentUnavailableView` ("Duo IDE", code-brackets symbol) on a lid: max 420 × 360pt, glass tinted `lid`, 24pt margin, over the wash. One solid accent "Sign in with GitHub" with on-accent label, then a plain "Open Folder" menu.
+Code-brackets symbol, "Duo IDE" and one line of text on a lid: max 420 × 360pt, glass tinted `lid`, 24pt margin, over the wash. One solid accent "Sign in with GitHub" with on-accent label, then plain "Sign in with Token" and an "Open Folder" menu. Large text scrolls inside the lid. Without a client ID, "Sign in with Token" takes the solid button.
+
+While GitHub waits, the same lid shows the code: title monospaced semibold on a `tag` band with a hairline and 16pt corners, "Copy" beside it, solid "Open GitHub", a spinner line, and "Cancel".
+
+The token sheet is a stock `NavigationStack` + `Form` at three-quarter height: secure field with "Paste", a footnote (errors above it, bold primary, never red), and a link to create a token.
 
 ### States, Buttons and Sheets
 `ContentUnavailableView` or centred `ProgressView` for every empty, loading and error state; system buttons in the accent tint; the commit sheet is a stock `NavigationStack` + `Form`.

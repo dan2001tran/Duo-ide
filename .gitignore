@@ -6,9 +6,10 @@ xcuserdata/
 *.xcscmblueprint
 .DS_Store
 
-# GitHub OAuth app client ID and secret (copy Secrets.example.xcconfig)
+# GitHub OAuth app client ID (copy Secrets.example.xcconfig)
 Secrets.xcconfig
 
 # Agent worktrees and T6 screenshots
 .claude/
 screenshots/
+screenshots-tf/

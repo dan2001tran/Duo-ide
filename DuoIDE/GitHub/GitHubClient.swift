@@ -27,6 +27,10 @@ struct GitHubClient: Sendable {
         return d
     }()
 
+    func user() async throws -> User {
+        try await send("GET", "/user")
+    }
+
     // shortcut: first 100 repos and branches only, add Link-header paging when Dan has more
     func repos() async throws -> [Repo] {
         try await send("GET", "/user/repos", query: [("per_page", "100"), ("sort", "updated")])

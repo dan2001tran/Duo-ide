@@ -6,18 +6,7 @@
 	<string>Duo IDE records what you dictate and sends it to OpenAI to turn it into text.</string>
 	<key>GitHubClientID</key>
 	<string>$(GITHUB_CLIENT_ID)</string>
-	<key>GitHubClientSecret</key>
-	<string>$(GITHUB_CLIENT_SECRET)</string>
-	<key>CFBundleURLTypes</key>
-	<array>
-		<dict>
-			<key>CFBundleURLName</key>
-			<string>com.dantran.duoide.oauth</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>duoide</string>
-			</array>
-		</dict>
-	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 </dict>
 </plist>
