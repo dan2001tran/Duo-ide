@@ -98,6 +98,7 @@ private actor Waits {
     private let pending = #"{"error":"authorization_pending"}"#
     private let slowDown = #"{"error":"slow_down","interval":10}"#
     private let success = #"{"access_token":"gho_x","token_type":"bearer","scope":"repo"}"#
+    private let deviceCode = #"{"device_code":"dev","user_code":"WDJB-MJHT","verification_uri":"https://github.com/login/device","expires_in":900,"interval":5}"#
     private let waits = Waits()
 
     private func auth(_ replies: String?...) -> GitHubAuth {
@@ -112,8 +113,7 @@ private actor Waits {
     }
 
     @Test func requestsDeviceCode() async throws {
-        let code = try await auth(#"{"device_code":"dev","user_code":"WDJB-MJHT","verification_uri":"https://github.com/login/device","expires_in":900,"interval":5}"#)
-            .requestDeviceCode()
+        let code = try await auth(deviceCode).requestDeviceCode()
         #expect(code.userCode == "WDJB-MJHT" && code.deviceCode == "dev" && code.expiresIn == 900 && code.interval == 5)
         #expect(code.verificationUri.absoluteString == "https://github.com/login/device")
         let sent = try #require(ScriptedProtocol.requests.first)
@@ -154,6 +154,41 @@ private actor Waits {
         polling.cancel()
         await #expect(throws: CancellationError.self) { try await polling.value }
         #expect(ScriptedProtocol.requests.isEmpty)
+    }
+
+    @Test @MainActor func signInShowsTheCodeThenFinishes() async throws {
+        let (gate, open) = AsyncStream.makeStream(of: Void.self)
+        var auth = auth(deviceCode, success)
+        auth.sleep = { _ in for await _ in gate { break } }
+        let signIn = DeviceSignIn()
+        var token: String?
+        signIn.start(auth) { token = $0 }
+        #expect(signIn.isRunning && signIn.code == nil)
+        try await until { signIn.code != nil }
+        #expect(signIn.code?.userCode == "WDJB-MJHT" && token == nil)
+        open.yield()
+        try await until { !signIn.isRunning }
+        #expect(token == "gho_x" && signIn.code == nil && signIn.failure == nil)
+    }
+
+    @Test @MainActor func signInFailureIsShownAndCancelIsSilent() async throws {
+        let signIn = DeviceSignIn()
+        signIn.start(auth(deviceCode, #"{"error":"access_denied"}"#)) { _ in Issue.record("must not sign in") }
+        try await until { !signIn.isRunning }
+        #expect(signIn.failure == AuthError.denied.localizedDescription && signIn.code == nil)
+
+        var slow = auth(deviceCode)
+        slow.sleep = { _ in try await Task.sleep(for: .seconds(60)) }
+        signIn.start(slow) { _ in Issue.record("must not sign in") }
+        try await until { signIn.code != nil }
+        signIn.cancel()
+        try await Task.sleep(for: .milliseconds(100))   // the cancelled attempt gets its chance to misbehave
+        #expect(!signIn.isRunning && signIn.code == nil && signIn.failure == nil)
+    }
+
+    private func until(_ done: @MainActor () -> Bool) async throws {
+        for _ in 0..<200 where await !done() { try await Task.sleep(for: .milliseconds(20)) }
+        try #require(await done())
     }
 
     @Test func missingClientID() throws {

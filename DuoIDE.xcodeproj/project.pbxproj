@@ -18,11 +18,19 @@
 			remoteGlobalIDString = D0000000000000000000T001;
 			remoteInfo = DuoIDE;
 		};
+		D0000000000000000000A002 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D0000000000000000000P001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D0000000000000000000T001;
+			remoteInfo = DuoIDE;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		D0000000000000000000F001 /* DuoIDE.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DuoIDE.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D0000000000000000000F002 /* DuoIDETests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DuoIDETests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		D0000000000000000000F005 /* DuoIDEUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DuoIDEUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D0000000000000000000F003 /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 		D0000000000000000000F004 /* Secrets.example.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Secrets.example.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -51,6 +59,11 @@
 			path = DuoIDETests;
 			sourceTree = "<group>";
 		};
+		D0000000000000000000S003 /* DuoIDEUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = DuoIDEUITests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -69,6 +82,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D0000000000000000000B007 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -79,6 +99,7 @@
 				D0000000000000000000F004 /* Secrets.example.xcconfig */,
 				D0000000000000000000S001 /* DuoIDE */,
 				D0000000000000000000S002 /* DuoIDETests */,
+				D0000000000000000000S003 /* DuoIDEUITests */,
 				D0000000000000000000G002 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -88,6 +109,7 @@
 			children = (
 				D0000000000000000000F001 /* DuoIDE.app */,
 				D0000000000000000000F002 /* DuoIDETests.xctest */,
+				D0000000000000000000F005 /* DuoIDEUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -139,6 +161,27 @@
 			productReference = D0000000000000000000F002 /* DuoIDETests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		D0000000000000000000T003 /* DuoIDEUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D0000000000000000000L004 /* Build configuration list for PBXNativeTarget "DuoIDEUITests" */;
+			buildPhases = (
+				D0000000000000000000B008 /* Sources */,
+				D0000000000000000000B007 /* Frameworks */,
+				D0000000000000000000B009 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D0000000000000000000D002 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				D0000000000000000000S003 /* DuoIDEUITests */,
+			);
+			name = DuoIDEUITests;
+			productName = DuoIDEUITests;
+			productReference = D0000000000000000000F005 /* DuoIDEUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -153,6 +196,10 @@
 						CreatedOnToolsVersion = 27.3;
 					};
 					D0000000000000000000T002 = {
+						CreatedOnToolsVersion = 27.3;
+						TestTargetID = D0000000000000000000T001;
+					};
+					D0000000000000000000T003 = {
 						CreatedOnToolsVersion = 27.3;
 						TestTargetID = D0000000000000000000T001;
 					};
@@ -177,6 +224,7 @@
 			targets = (
 				D0000000000000000000T001 /* DuoIDE */,
 				D0000000000000000000T002 /* DuoIDETests */,
+				D0000000000000000000T003 /* DuoIDEUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -190,6 +238,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		D0000000000000000000B006 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D0000000000000000000B009 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -213,6 +268,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D0000000000000000000B008 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -220,6 +282,11 @@
 			isa = PBXTargetDependency;
 			target = D0000000000000000000T001 /* DuoIDE */;
 			targetProxy = D0000000000000000000A001 /* PBXContainerItemProxy */;
+		};
+		D0000000000000000000D002 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D0000000000000000000T001 /* DuoIDE */;
+			targetProxy = D0000000000000000000A002 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -338,6 +405,19 @@
 			};
 			name = Debug;
 		};
+		D0000000000000000000C007 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = LKN9UQG8KA;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dantran.duoideUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = DuoIDE;
+			};
+			name = Debug;
+		};
 		D0000000000000000000C006 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -349,6 +429,19 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TARGETED_DEVICE_FAMILY = 1;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DuoIDE.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/DuoIDE";
+			};
+			name = Release;
+		};
+		D0000000000000000000C008 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = LKN9UQG8KA;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dantran.duoideUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = DuoIDE;
 			};
 			name = Release;
 		};
@@ -378,6 +471,15 @@
 			buildConfigurations = (
 				D0000000000000000000C005 /* Debug */,
 				D0000000000000000000C006 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D0000000000000000000L004 /* Build configuration list for PBXNativeTarget "DuoIDEUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D0000000000000000000C007 /* Debug */,
+				D0000000000000000000C008 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

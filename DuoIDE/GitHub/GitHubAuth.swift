@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 
 /// GitHub OAuth device flow: the app shows a short code, the user enters it on github.com, and the app
 /// polls until GitHub hands over a token. It needs only the public client ID, so no secret ships in the app.
@@ -11,6 +12,15 @@ struct GitHubAuth: Sendable {
     /// Reads the ID that Secrets.xcconfig puts into Info.plist.
     static func fromBundle(_ bundle: Bundle = .main) throws -> GitHubAuth {
         try GitHubAuth(infoValue: bundle.object(forInfoDictionaryKey: "GitHubClientID"))
+    }
+
+    /// What the sign-in screen uses; nil when the build has no client ID.
+    static var current: GitHubAuth? {
+#if DEBUG
+        if CommandLine.arguments.contains("-fixtureNoClientID") { return nil }
+        if CommandLine.arguments.contains("-fixtureSignIn") { return GitHubAuth(clientID: "fixture", session: FixtureProtocol.session()) }
+#endif
+        return try? fromBundle()
     }
 
     init(clientID: String, session: URLSession = .shared) {
@@ -73,6 +83,39 @@ struct GitHubAuth: Sendable {
     }
 }
 
+/// One device-flow sign-in at a time: the code to show, and why the last attempt failed.
+@Observable @MainActor
+final class DeviceSignIn {
+    private(set) var code: DeviceCode?
+    private(set) var failure: String?
+    private var attempt: Task<Void, Never>?
+    var isRunning: Bool { attempt != nil }
+
+    func start(_ auth: GitHubAuth, signedIn: @escaping (String) -> Void) {
+        cancel()
+        failure = nil
+        attempt = Task {
+            do {
+                let code = try await auth.requestDeviceCode()
+                try Task.checkCancellation()
+                self.code = code
+                let token = try await auth.token(for: code)
+                try Task.checkCancellation()
+                signedIn(token)
+            } catch {
+                guard !Task.isCancelled else { return }   // cancel() already reset, and a newer attempt may be running
+                failure = error.localizedDescription
+            }
+            (code, attempt) = (nil, nil)
+        }
+    }
+
+    func cancel() {
+        attempt?.cancel()
+        (code, attempt) = (nil, nil)
+    }
+}
+
 enum AuthError: LocalizedError, Equatable {
     case notConfigured
     case expired
@@ -82,10 +125,10 @@ enum AuthError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .notConfigured: "GitHub sign-in isn't set up in this build. You can still open a local folder."
+        case .notConfigured: "GitHub sign-in isn’t set up in this build. Use Sign in with Token instead."
         case .expired: "The code ran out before it was used. Sign in again to get a new one."
         case .denied: "The sign-in was cancelled on GitHub."
-        case .tokenRejected: "GitHub didn't accept this token. Check that you copied all of it and that it hasn't expired."
+        case .tokenRejected: "GitHub didn’t accept this token. Check that you copied all of it and that it hasn’t expired."
         case .github(let message): "GitHub sign-in failed: \(message)"
         }
     }
