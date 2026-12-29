@@ -74,6 +74,7 @@ struct GitHubAuth: Sendable {
     private func post(_ url: String, _ fields: KeyValuePairs<String, String>) async throws -> Data {
         var req = URLRequest(url: URL(string: url)!)
         req.httpMethod = "POST"
+        req.timeoutInterval = 15   // the sign-in button waits on this
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         var form = URLComponents()

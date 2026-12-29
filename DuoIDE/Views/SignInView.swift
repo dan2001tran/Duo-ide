@@ -16,9 +16,12 @@ struct SignInView: View {
         }
         // The first screen already sits on a glass lid over the wash, like every specimen after it.
         .frame(maxWidth: 420, maxHeight: 360)
+        .clipShape(.rect(cornerRadius: 28))
         .background { Color.clear.glassEffect(.regular.tint(Theme.lid), in: .rect(cornerRadius: 28)) }
         .padding(24)
         .onDisappear { signIn.cancel() }
+        .onChange(of: signIn.code?.userCode) { if signIn.code != nil { AccessibilityNotification.ScreenChanged().post() } }
+        .onChange(of: signIn.failure) { if let failure = signIn.failure { AccessibilityNotification.Announcement(failure).post() } }
         .sheet(isPresented: $enteringToken) { TokenSheet(session: auth?.session ?? .shared) }
     }
 
@@ -133,7 +136,13 @@ private struct TokenSheet: View {
             .navigationTitle("GitHub Token")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.tint(.primary) }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        check?.cancel()   // now, not after the closing animation, or a late answer still signs in
+                        dismiss()
+                    }
+                    .tint(.primary)
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     if check != nil {
                         ProgressView()
@@ -149,6 +158,7 @@ private struct TokenSheet: View {
         .presentationDetents([.fraction(0.75), .large])
         // Solid, or the lid's blue button glows through behind the footnote.
         .presentationBackground(Color(.systemGroupedBackground))
+        .interactiveDismissDisabled(check != nil)
         .onDisappear { check?.cancel() }
     }
 
